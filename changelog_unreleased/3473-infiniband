@@ -1,0 +1,5 @@
+[build]		Timo Rothenpieler
+	Added InfiniBand support for the DHCPv4 server. This support
+	is considered experimental. Thank you to Timo Rothenpieler
+	for the patch.
+	(Gitlab #3473)
