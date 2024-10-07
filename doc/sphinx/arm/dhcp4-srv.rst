@@ -8629,7 +8629,11 @@ are clearly marked as such.
    format for all interfaces. Thus, Kea does not work on interfaces
    which use different data-link-layer header formats, with the exception of
    LPF being able to handle InfiniBand framing, thus enabling Kea to serve
-   these kind of interfaces on Linux.
+   these kind of interfaces on Linux. A patch for InfiniBand code was contributed
+   by a user who runs Kea on InfiniBand hardware with good results. ISC does not
+   have access to InfiniBand hardware and this is unlikely to change in the future,
+   so we have no way to verify quality of IB support or fix any specific issues
+   ourselves. As such, this feature is considered permanently experimental.
 
 .. _dhcp4-srv-examples:
 
