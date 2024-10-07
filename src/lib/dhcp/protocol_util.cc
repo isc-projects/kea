@@ -20,6 +20,7 @@ using namespace isc::dhcp;
 
 namespace {
 
+// Empty infiniband header
 static HWAddr zero_ib_hwaddr(&std::vector<uint8_t>(HWAddr::INFINIBAND_HWADDR_LEN)[0],
                              HWAddr::INFINIBAND_HWADDR_LEN, HTYPE_INFINIBAND);
 

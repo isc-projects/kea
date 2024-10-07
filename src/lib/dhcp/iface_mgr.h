@@ -519,7 +519,7 @@ protected:
     /// Length of link-layer address (usually 6).
     size_t mac_len_;
 
-    /// Link-layer braodcast address.
+    /// Link-layer broadcast address.
     uint8_t bcast_mac_[MAX_MAC_LEN];
 
     /// Length of link-layer broadcast address (usually 6).

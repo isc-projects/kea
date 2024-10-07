@@ -403,6 +403,7 @@ void Netlink::release_list(NetlinkMessages& messages) {
     messages.clear();
 }
 
+// Default broadcast address on Infiniband
 static const uint8_t default_ib_bcast_addr[20] = {
        0x00, 0xff, 0xff, 0xff,
        0xff, 0x12, 0x40, 0x1b,
@@ -411,6 +412,7 @@ static const uint8_t default_ib_bcast_addr[20] = {
        0xff, 0xff, 0xff, 0xff
 };
 
+// Default broadcast on 802.3 family (Ethernet, WiFi, ...)
 static const uint8_t default_ether_bcast_addr[6] = {
        0xff, 0xff, 0xff, 0xff, 0xff, 0xff
 };
