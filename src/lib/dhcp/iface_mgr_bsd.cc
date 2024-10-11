@@ -111,15 +111,16 @@ IfaceMgr::detectIfaces(bool update_only) {
             iface_iter->second->setHWType(ldata->sdl_type);
             iface_iter->second->setMac(ptr, ldata->sdl_alen);
 
-            //TODO: I don't have BSD, this needs tested
+            struct if_data * ifdata =
+                reinterpret_cast<struct if_data *>(ifptr->ifa_data);
             if (ifptr->ifa_flags & IFF_BROADCAST) {
                 ldata = reinterpret_cast<struct sockaddr_dl *>(ifptr->ifa_broadaddr);
                 ptr = reinterpret_cast<uint8_t *>(LLADDR(ldata));
 
                 iface_iter->second->setBcastMac(ptr, ldata->sdl_alen);
-            } else if (interface_info->ifi_type == HTYPE_INFINIBAND) {
+            } else if (ifdata->ifi_type == HTYPE_INFINIBAND) {
                 iface_iter->second->setBcastMac(default_ib_bcast_addr, sizeof(default_ib_bcast_addr));
-            } else if (interface_info->ifi_type == HTYPE_ETHER) {
+            } else if (ifdata->ifi_type == HTYPE_ETHER) {
                 iface_iter->second->setBcastMac(default_ether_bcast_addr, sizeof(default_ether_bcast_addr));
             }
         } else if (ifptr->ifa_addr->sa_family == AF_INET6) {
