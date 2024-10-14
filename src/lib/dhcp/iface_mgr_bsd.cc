@@ -113,7 +113,7 @@ IfaceMgr::detectIfaces(bool update_only) {
 
             struct if_data * ifdata =
                 reinterpret_cast<struct if_data *>(ifptr->ifa_data);
-            if (ifptr->ifa_flags & IFF_BROADCAST) {
+            if ((ifptr->ifa_flags & IFF_BROADCAST) && (ifptr->ifa_broadaddr)) {
                 ldata = reinterpret_cast<struct sockaddr_dl *>(ifptr->ifa_broadaddr);
                 ptr = reinterpret_cast<uint8_t *>(LLADDR(ldata));
 
