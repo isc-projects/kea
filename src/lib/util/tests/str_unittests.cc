@@ -603,4 +603,18 @@ TEST_F(StringUtilTest, escapeNulls) {
     EXPECT_EQ(string(ret.c_str()), ret);
 }
 
+// Verifies the dumpAsHex tool.
+TEST_F(StringUtilTest, dumpAsHex) {
+    vector<uint8_t> vect = { 0, 0x1b, 0x21, 0xbc, 0x2d, 0xb7 };
+    ASSERT_EQ(6U, vect.size());
+    EXPECT_EQ("00:1b:21:bc:2d:b7", dumpAsHex(vect));
+    EXPECT_EQ("00:1b:21:bc:2d:b7", dumpAsHex(&vect[0], 6));
+    string str(6, 0);
+    ASSERT_EQ(6U, str.size());
+    memmove(&str[0], &vect[0], 6);
+    EXPECT_EQ("00:1b:21:bc:2d:b7", dumpAsHex(str));
+    EXPECT_EQ("00:1b:21:bc:2d:b7",
+              dumpAsHex(reinterpret_cast<uint8_t*>(&str[0]), 6));
+}
+
 }  // namespace

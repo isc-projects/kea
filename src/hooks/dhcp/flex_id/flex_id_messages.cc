@@ -32,7 +32,7 @@ const char* values[] = {
     "FLEX_ID_CID_AS_RFC4361_DUID_ENABLED", "cid-as-rfc4361-duid is true.",
     "FLEX_ID_CID_AS_RFC4361_DUID_JSON_TYPE", "the cid-as-rfc4361-duid is %1 but expected boolean value",
     "FLEX_ID_EXPRESSION_EVALUATED", "Expression evaluated for packet to \"%1\" (size: %2)",
-    "FLEX_ID_EXPRESSION_EVALUATED_NP", "Expression evaluated for packet to 0x%1 (size: %2)",
+    "FLEX_ID_EXPRESSION_EVALUATED_NP", "Expression evaluated for packet to %1 (size: %2)",
     "FLEX_ID_EXPRESSION_HEX", "evaluated expression in hexadecimal form \"%1\"",
     "FLEX_ID_EXPRESSION_INVALID_JSON_TYPE", "The identifier-expression is %1, but expected JSON string",
     "FLEX_ID_EXPRESSION_PARSE_FAILED", "The identifier-expression is [%1], but fails to parse with error: %2",
