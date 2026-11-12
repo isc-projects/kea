@@ -5065,6 +5065,16 @@ AllocEngine::allocateOrReuseLease4(const IOAddress& candidate, ClientContext4& c
                                    CalloutHandle::CalloutNextStep& callout_status) {
     ctx.conflicting_lease_.reset();
 
+    // Check if the resource is busy i.e. can be being allocated
+    // by another thread to another client. Without the lock two threads
+    // can reuse the same expired lease and assign it to two clients.
+    ResourceHandler4 resource_handler;
+    if (MultiThreadingMgr::instance().getMode() &&
+        !resource_handler.tryLock4(candidate)) {
+        // Don't allocate.
+        return (Lease4Ptr());
+    }
+
     Lease4Ptr exist_lease = LeaseMgrFactory::instance().getLease4(candidate);
     if (exist_lease) {
         if (exist_lease->expired()) {

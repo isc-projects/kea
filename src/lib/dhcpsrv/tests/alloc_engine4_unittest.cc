@@ -12,6 +12,7 @@
 #include <dhcpsrv/shared_network.h>
 #include <dhcpsrv/host_mgr.h>
 #include <dhcpsrv/parsers/client_class_def_parser.h>
+#include <dhcpsrv/resource_handler.h>
 #include <dhcpsrv/testutils/alloc_engine_utils.h>
 #include <dhcpsrv/testutils/test_utils.h>
 #include <eval/eval_context.h>
@@ -19,6 +20,7 @@
 #include <hooks/callout_handle.h>
 #include <stats/stats_mgr.h>
 #include <testutils/gtest_utils.h>
+#include <testutils/multi_threading_utils.h>
 #include <util/str.h>
 #include <boost/pointer_cast.hpp>
 
@@ -1953,6 +1955,103 @@ TEST_F(AllocEngine4Test, requestReuseExpiredLease4) {
     EXPECT_TRUE(testStatistics("cumulative-assigned-addresses", glbl_cumulative));
     EXPECT_TRUE(testStatistics("reclaimed-leases", 1));
     EXPECT_TRUE(testStatistics("reclaimed-leases", 1, subnet_->getID()));
+}
+
+// This test checks that in multi-threading mode an expired lease is not
+// reused in REQUEST when its address is locked, i.e. is being allocated
+// by another thread to another client.
+TEST_F(AllocEngine4Test, requestReuseExpiredLease4ResourceBusy) {
+    isc::test::MultiThreadingTest mt(true);
+
+    boost::scoped_ptr<AllocEngine> engine;
+    ASSERT_NO_THROW(engine.reset(new AllocEngine(0)));
+    ASSERT_TRUE(engine);
+
+    IOAddress addr("192.0.2.105");
+
+    // Just a different hw/client-id for the second client
+    uint8_t hwaddr2_data[] = { 0, 0xfe, 0xfe, 0xfe, 0xfe, 0xfe };
+    HWAddrPtr hwaddr2(new HWAddr(hwaddr2_data, sizeof(hwaddr2_data), HTYPE_ETHER));
+    uint8_t clientid2[] = { 8, 7, 6, 5, 4, 3, 2, 1 };
+    time_t now = time(0) - 500; // Allocated 500 seconds ago
+    Lease4Ptr lease(new Lease4(addr, hwaddr2, clientid2, sizeof(clientid2),
+                               495, now, subnet_->getID()));
+    Lease4 original_lease(*lease);
+    ASSERT_TRUE(lease->expired());
+    ASSERT_TRUE(LeaseMgrFactory::instance().addLease(lease));
+
+    {
+        // Lock the address.
+        ResourceHandler4 resource_handler;
+        ASSERT_TRUE(resource_handler.tryLock4(addr));
+
+        // A client comes along, asking specifically for this address.
+        AllocEngine::ClientContext4 ctx(subnet_, clientid_, hwaddr_,
+                                        addr, false, false,
+                                        "host.example.com.", false);
+        ctx.query_.reset(new Pkt4(DHCPREQUEST, 1234));
+        EXPECT_FALSE(engine->allocateLease4(ctx));
+
+        // The expired lease must be left untouched.
+        Lease4Ptr from_mgr = LeaseMgrFactory::instance().getLease4(addr);
+        ASSERT_TRUE(from_mgr);
+        EXPECT_TRUE(*from_mgr == original_lease);
+        EXPECT_TRUE(testStatistics("reclaimed-leases", 0));
+    }
+
+    // The address is no longer locked so the expired lease can be reused.
+    AllocEngine::ClientContext4 ctx(subnet_, clientid_, hwaddr_,
+                                    addr, false, false,
+                                    "host.example.com.", false);
+    ctx.query_.reset(new Pkt4(DHCPREQUEST, 1234));
+    lease = engine->allocateLease4(ctx);
+    ASSERT_TRUE(lease);
+    EXPECT_EQ(addr, lease->addr_);
+    EXPECT_TRUE(*lease->hwaddr_ == *hwaddr_);
+    EXPECT_TRUE(testStatistics("reclaimed-leases", 1));
+
+    // The allocation engine must have released the lock.
+    ResourceHandler4 resource_handler;
+    EXPECT_TRUE(resource_handler.tryLock4(addr));
+}
+
+// This test checks that in multi-threading mode the requested address is
+// not offered in DISCOVER when it is locked, i.e. is being allocated by
+// another thread to another client, and another address is offered instead.
+TEST_F(AllocEngine4Test, discoverReuseExpiredLease4ResourceBusy) {
+    isc::test::MultiThreadingTest mt(true);
+
+    boost::scoped_ptr<AllocEngine> engine;
+    ASSERT_NO_THROW(engine.reset(new AllocEngine(0)));
+    ASSERT_TRUE(engine);
+
+    IOAddress addr("192.0.2.105");
+
+    // Just a different hw/client-id for the second client
+    uint8_t hwaddr2_data[] = { 0, 0xfe, 0xfe, 0xfe, 0xfe, 0xfe };
+    HWAddrPtr hwaddr2(new HWAddr(hwaddr2_data, sizeof(hwaddr2_data), HTYPE_ETHER));
+    uint8_t clientid2[] = { 8, 7, 6, 5, 4, 3, 2, 1 };
+    time_t now = time(0) - 500; // Allocated 500 seconds ago
+    Lease4Ptr lease(new Lease4(addr, hwaddr2, clientid2, sizeof(clientid2),
+                               495, now, subnet_->getID()));
+    ASSERT_TRUE(lease->expired());
+    ASSERT_TRUE(LeaseMgrFactory::instance().addLease(lease));
+
+    // Lock the address.
+    ResourceHandler4 resource_handler;
+    ASSERT_TRUE(resource_handler.tryLock4(addr));
+
+    // A client comes along, asking specifically for this address.
+    AllocEngine::ClientContext4 ctx(subnet_, clientid_, hwaddr_,
+                                    addr, false, false,
+                                    "", true);
+    ctx.query_.reset(new Pkt4(DHCPDISCOVER, 1234));
+    lease = engine->allocateLease4(ctx);
+
+    // Another address from the pool is offered.
+    ASSERT_TRUE(lease);
+    EXPECT_NE(addr, lease->addr_);
+    EXPECT_TRUE(subnet_->inPool(Lease::TYPE_V4, lease->addr_));
 }
 
 // This test checks if an expired declined lease can be reused when responding

@@ -1768,6 +1768,10 @@ private:
     /// reuses the expired lease. If the lease doesn't exist, it creates
     /// the new lease.
     ///
+    /// When multi-threading is enabled, the address is locked for the
+    /// duration of the call. If another thread holds the lock, i.e. is
+    /// allocating this address to another client, the allocation fails.
+    ///
     /// @param address Requested address for which the lease should be
     /// allocated.
     /// @param ctx Client context holding the data extracted from the
