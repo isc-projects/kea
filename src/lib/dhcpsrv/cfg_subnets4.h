@@ -14,11 +14,19 @@
 #include <dhcpsrv/subnet.h>
 #include <dhcpsrv/subnet_id.h>
 #include <dhcpsrv/subnet_selector.h>
+#include <util/patricia_tree.h>
 #include <boost/shared_ptr.hpp>
+#include <map>
 #include <string>
 
 namespace isc {
 namespace dhcp {
+
+/// @brief Type of Patricia tree node contents member.
+typedef std::map<SubnetID, Subnet4Ptr> Subnet4Map;
+
+/// @brief Type of Patricia tree.
+typedef isc::util::PatriciaTree<Subnet4Map> Subnet4Tree;
 
 /// @brief Holds subnets configured for the DHCPv4 server.
 ///
@@ -32,6 +40,10 @@ namespace dhcp {
 /// subnet is selected for the client.
 class CfgSubnets4 : public isc::data::CfgToElement {
 public:
+
+    /// @brief Constructor.
+    CfgSubnets4() : subnets_(), tree_(4) {
+    }
 
     /// @brief Adds new subnet to the configuration.
     ///
@@ -339,9 +351,16 @@ public:
 
 private:
 
+    /// @brief Removes subnet from the tree.
+    ///
+    /// @param subnet Pointer to the subnet to be removed.
+    void delFromTree(const ConstSubnet4Ptr& subnet);
+
     /// @brief A container for IPv4 subnets.
     Subnet4Collection subnets_;
 
+    /// @brief A patricia tree for IPv4 subnets for by address lookup.
+    Subnet4Tree tree_;
 };
 
 /// @name Pointer to the @c CfgSubnets4 objects.

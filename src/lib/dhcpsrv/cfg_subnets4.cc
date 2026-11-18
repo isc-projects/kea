@@ -38,9 +38,26 @@ CfgSubnets4::add(const Subnet4Ptr& subnet) {
                   << subnet->toText() << "' already exists");
     }
 
+    // Get prefix address and length.
+    auto const& params = subnet->get();
+    // Get first address (can be different from the prefix address).
+    auto const& first = firstAddrInPrefix(params.first, params.second);
+    auto const& bytes = first.toBytes();
+    // Should never fail but call it before logging.
+    Subnet4Tree::NodePtr node = tree_.findExact(bytes, params.second);
+    if (!node) {
+        node = tree_.insert(bytes, params.second);
+    }
+    if (!node) {
+        // Can't happen!
+        isc_throw(Unexpected, "can't insert the prefix in the tree");
+    }
+
     LOG_DEBUG(dhcpsrv_logger, DHCPSRV_DBG_TRACE, DHCPSRV_CFGMGR_ADD_SUBNET4)
               .arg(subnet->toText());
     static_cast<void>(subnets_.insert(subnet));
+    auto& map = node->contents_;
+    static_cast<void>(map.insert(std::pair(subnet->getID(), subnet)));
 }
 
 Subnet4Ptr
@@ -53,11 +70,53 @@ CfgSubnets4::replace(const Subnet4Ptr& subnet) {
         isc_throw(BadValue, "There is no IPv4 subnet with ID " <<subnet_id);
     }
     Subnet4Ptr old = *subnet_it;
+    // Get prefix address and length pairs.
+    auto const& oparams = old->get();
+    auto const& params = subnet->get();
+    // Get first addresses (can be different from prefix addresses).
+    auto const& ofirst = firstAddrInPrefix(oparams.first, oparams.second);
+    auto const& first = firstAddrInPrefix(params.first, params.second);
+    auto const& obytes = ofirst.toBytes();
+    auto const& bytes = first.toBytes();
+    // Should never fail but call it before logging.
+    Subnet4Tree::NodePtr onode = tree_.findExact(obytes, oparams.second);
+    Subnet4Tree::NodePtr node;
+    bool same_prefix = ((ofirst == first) && (oparams.second == params.second));
+    if (!onode) {
+        // Should not happen but try to recover.
+        same_prefix = false;
+    }
+    if (!same_prefix) {
+        node = tree_.findExact(bytes, params.second);
+        if (!node) {
+            node = tree_.insert(bytes, params.second);
+        }
+        if (!node) {
+            // Can't happen!
+            isc_throw(Unexpected, "can't insert the prefix in the tree");
+        }
+    }
+
     bool ret = index.replace(subnet_it, subnet);
 
     LOG_DEBUG(dhcpsrv_logger, DHCPSRV_DBG_TRACE, DHCPSRV_CFGMGR_UPDATE_SUBNET4)
         .arg(subnet_id).arg(ret);
     if (ret) {
+        if (same_prefix) {
+            // Update.
+            auto& map = onode->contents_;
+            map[subnet->getID()] = subnet;
+        } else {
+            // Remove.
+            auto& omap = onode->contents_;
+            omap.erase(subnet->getID());
+            if (omap.empty()) {
+                tree_.remove(onode);
+            }
+            // Add.
+            auto& map = node->contents_;
+            static_cast<void>(map.insert(std::pair(subnet->getID(), subnet)));
+        }
         return (old);
     } else {
         return (Subnet4Ptr());
@@ -67,6 +126,31 @@ CfgSubnets4::replace(const Subnet4Ptr& subnet) {
 void
 CfgSubnets4::del(const ConstSubnet4Ptr& subnet) {
     del(subnet->getID());
+}
+
+void
+CfgSubnets4::delFromTree(const ConstSubnet4Ptr& subnet) {
+    // Get prefix address and length.
+    auto const& params = subnet->get();
+    // Get first address (can be different from the prefix address).
+    auto const& first = firstAddrInPrefix(params.first, params.second);
+    auto const& bytes = first.toBytes();
+    Subnet4Tree::NodePtr node;
+    try {
+        // Should not fail!
+        node = tree_.findExact(bytes, params.second);
+    } catch (...) {
+        // Error happened...
+    }
+    if (!node) {
+        // Can't happen but just give up.
+        return;
+    }
+    auto& map = node->contents_;
+    map.erase(subnet->getID());
+    if (map.empty()) {
+        tree_.remove(node);
+    }
 }
 
 void
@@ -84,6 +168,8 @@ CfgSubnets4::del(const SubnetID& subnet_id) {
 
     LOG_DEBUG(dhcpsrv_logger, DHCPSRV_DBG_TRACE, DHCPSRV_CFGMGR_DEL_SUBNET4)
         .arg(subnet->toText());
+
+    delFromTree(subnet);
 }
 
 void
@@ -126,6 +212,7 @@ CfgSubnets4::merge(CfgOptionDefPtr cfg_def, CfgSharedNetworks4Ptr networks,
 
             // Now we remove the existing subnet.
             index_id.erase(subnet_id_it);
+            delFromTree(existing_subnet);
         }
 
         // Check if there is a subnet with the same prefix.
@@ -150,6 +237,7 @@ CfgSubnets4::merge(CfgOptionDefPtr cfg_def, CfgSharedNetworks4Ptr networks,
 
             // Now we remove the existing subnet.
             index_prefix.erase(subnet_prefix_it);
+            delFromTree(existing_subnet);
         }
 
         // Create the subnet's options based on the given definitions.
@@ -186,6 +274,24 @@ CfgSubnets4::merge(CfgOptionDefPtr cfg_def, CfgSharedNetworks4Ptr networks,
         }
         // Instantiate the configured allocator and its state.
         other_subnet->createAllocators();
+
+        // Insert the subnet in the tree.
+        auto const& params = other_subnet->get();
+        // Get first address (can be different from the prefix address).
+        auto const& first = firstAddrInPrefix(params.first, params.second);
+        auto const& bytes = first.toBytes();
+        // Should never fail!
+        Subnet4Tree::NodePtr node = tree_.findExact(bytes, params.second);
+        if (!node) {
+            node = tree_.insert(bytes, params.second);
+        }
+        if (!node) {
+            // Can't happen!
+            isc_throw(Unexpected, "can't insert the prefix in the tree");
+        }
+        auto& map = node->contents_;
+        static_cast<void>(map.insert(std::pair(other_subnet->getID(),
+                                               other_subnet)));
     }
 }
 
@@ -472,20 +578,32 @@ CfgSubnets4::getSubnet(const SubnetID subnet_id) const {
 ConstSubnet4Ptr
 CfgSubnets4::selectSubnet(const IOAddress& address,
                           const ClientClasses& client_classes) const {
-    for (auto const& subnet : subnets_) {
-
-        // Address is in range for the subnet prefix, so return it.
-        if (!subnet->inRange(address)) {
-            continue;
-        }
-
-        // If a subnet meets the client class criteria return it.
-        if (subnet->clientSupported(client_classes)) {
-            LOG_DEBUG(dhcpsrv_logger, DHCPSRV_DBG_TRACE, DHCPSRV_CFGMGR_SUBNET4_ADDR)
-                .arg(subnet->toText())
-                .arg(address.toText());
-            return (subnet);
-        }
+    Subnet4Ptr subnet;
+    try {
+        tree_.findPath(address.toBytes(),
+            [&] (const Subnet4Tree::NodePtr& node) {
+                if (!node) {
+                    // Should not happen so give up.
+                    return;
+                }
+                for (auto it : node->contents_) {
+                    if (subnet && (subnet->getID() <= it.first)) {
+                        return;
+                    }
+                    if (!it.second->clientSupported(client_classes)) {
+                        continue;
+                    }
+                    subnet = it.second;
+                }
+            });
+    } catch (...) {
+        // Error happened...
+    }
+    if (subnet) {
+        LOG_DEBUG(dhcpsrv_logger, DHCPSRV_DBG_TRACE, DHCPSRV_CFGMGR_SUBNET4_ADDR)
+            .arg(subnet->toText())
+            .arg(address.toText());
+        return (subnet);
     }
 
     LOG_DEBUG(dhcpsrv_logger, DHCPSRV_DBG_TRACE,
@@ -499,11 +617,18 @@ CfgSubnets4::selectSubnet(const IOAddress& address,
 SubnetIDSet
 CfgSubnets4::getLinks(const IOAddress& link_addr) const {
     SubnetIDSet links;
-    for (auto const& subnet : subnets_) {
-        if (!subnet->inRange(link_addr)) {
-            continue;
-        }
-        links.insert(subnet->getID());
+    try {
+        tree_.findPath(link_addr.toBytes(),
+            [&] (const Subnet4Tree::NodePtr& node) {
+                if (!node) {
+                    // Should not happen so give up.
+                }
+                for (auto it : node->contents_) {
+                    links.insert(it.first);
+                }
+            });
+    } catch (...) {
+        // Error happened...
     }
     return (links);
 }
