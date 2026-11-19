@@ -6,6 +6,7 @@
 
 #include <config.h>
 
+#include <database/db_messages.h>
 #include <dhcpsrv/legal_log_db_log.h>
 #include <pgsql_fb_log.h>
 
@@ -26,13 +27,28 @@ isc::log::Logger pgsql_fb_logger("pgsql-fb-hooks");
 isc::log::Logger pgsql_legal_log_logger("pgsql-legal-log");
 
 const isc::db::DbLogger::MessageMap pgsql_legal_log_db_message_map = {
-    { DB_INVALID_ACCESS,       LEGAL_LOG_PGSQL_INVALID_ACCESS },
+    { DB_INVALID_ACCESS,                  LEGAL_LOG_PGSQL_INVALID_ACCESS },
 
-    { PGSQL_DEALLOC_ERROR,     LEGAL_LOG_PGSQL_DEALLOC_ERROR },
-    { PGSQL_FATAL_ERROR,       LEGAL_LOG_PGSQL_FATAL_ERROR },
-    { PGSQL_START_TRANSACTION, LEGAL_LOG_PGSQL_START_TRANSACTION },
-    { PGSQL_COMMIT,            LEGAL_LOG_PGSQL_COMMIT },
-    { PGSQL_ROLLBACK,          LEGAL_LOG_PGSQL_ROLLBACK },
+    { PGSQL_DEALLOC_ERROR,                LEGAL_LOG_PGSQL_DEALLOC_ERROR },
+    { PGSQL_FATAL_ERROR,                  LEGAL_LOG_PGSQL_FATAL_ERROR },
+    { PGSQL_START_TRANSACTION,            LEGAL_LOG_PGSQL_START_TRANSACTION },
+    { PGSQL_COMMIT,                       LEGAL_LOG_PGSQL_COMMIT },
+    { PGSQL_ROLLBACK,                     LEGAL_LOG_PGSQL_ROLLBACK },
+    { PGSQL_INITIAL_CONNECTION_FAIL,      DATABASE_PGSQL_INITIAL_CONNECTION_FAIL },
+    { PGSQL_INITIALIZE_SCHEMA,            DATABASE_PGSQL_INITIALIZE_SCHEMA },
+    { PGSQL_NO_INIT_NO_ADMIN,             DATABASE_PGSQL_NO_INIT_NO_ADMIN },
+    { PGSQL_NO_INIT_NO_PASSWORD,          DATABASE_PGSQL_NO_INIT_NO_PASSWORD },
+    { PGSQL_NO_INIT_READONLY,             DATABASE_PGSQL_NO_INIT_READONLY },\
+    /*
+    { PGSQL_DEALLOC_ERROR,                DATABASE_PGSQL_DEALLOC_ERROR },
+    { PGSQL_FATAL_ERROR,                  DATABASE_PGSQL_FATAL_ERROR },
+    { PGSQL_START_TRANSACTION,            DATABASE_PGSQL_START_TRANSACTION },
+    { PGSQL_COMMIT,                       DATABASE_PGSQL_COMMIT },
+    { PGSQL_ROLLBACK,                     DATABASE_PGSQL_ROLLBACK },
+    */
+    { PGSQL_CREATE_SAVEPOINT,             DATABASE_PGSQL_CREATE_SAVEPOINT },
+    { PGSQL_ROLLBACK_SAVEPOINT,           DATABASE_PGSQL_ROLLBACK_SAVEPOINT },
+    { PGSQL_TCP_USER_TIMEOUT_UNSUPPORTED, DATABASE_PGSQL_TCP_USER_TIMEOUT_UNSUPPORTED },
 };
 
 isc::db::DbLogger pgsql_legal_log_db_logger(pgsql_legal_log_logger, pgsql_legal_log_db_message_map);
