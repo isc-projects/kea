@@ -178,29 +178,9 @@ PgSqlStore::PgSqlStore(const DatabaseConnection::ParameterMap& parameters)
 void PgSqlStore::open() {
     LegalLogDbLogger pushed(pgsql_legal_log_db_logger);
 
-    // Test schema version first.
-    pair<uint32_t, uint32_t> code_version(PGSQL_SCHEMA_VERSION_MAJOR,
-                                          PGSQL_SCHEMA_VERSION_MINOR);
-
-    string timer_name;
-    bool retry = false;
-    if (LegalLogMgr::getParameters().count("retry-on-startup")) {
-        if (LegalLogMgr::getParameters().at("retry-on-startup") == "true") {
-            retry = true;
-        }
-    }
-    if (retry) {
-        timer_name = timer_name_;
-    }
-
-    pair<uint32_t, uint32_t> db_version = getVersion(timer_name);
-    if (code_version != db_version) {
-        isc_throw(DbOpenError,
-                  "PostgreSQL schema version mismatch: need version: "
-                  << code_version.first << "." << code_version.second
-                  << " found version:  " << db_version.first << "."
-                  << db_version.second);
-    }
+    PgSqlConnection::ensureSchemaVersion(getParameters(),
+                                         DbCallback(&PgSqlStore::dbReconnect),
+                                         timer_name_);
 
     // Create an initial context.
     pool_.reset(new PgSqlStoreContextPool());
@@ -302,6 +282,13 @@ PgSqlStore::getDBVersion() {
 bool
 PgSqlStore::dbReconnect(ReconnectCtlPtr db_reconnect_ctl) {
     MultiThreadingCriticalSection cs;
+    std::unique_ptr<void, void (*)(void*)> p(static_cast<void*>(db_reconnect_ctl.get()), [](void* f) {
+        ReconnectCtl* reconnect_ctl = reinterpret_cast<ReconnectCtl*>(f);
+        if (reconnect_ctl->getOnStartup()) {
+            DatabaseConnection::events_to_handle_--;
+            reconnect_ctl->setOnStartup(false);
+        }
+    });
 
     // Invoke application layer connection lost callback.
     if (!DatabaseConnection::invokeDbLostCallback(db_reconnect_ctl)) {

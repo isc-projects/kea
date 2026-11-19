@@ -93,6 +93,10 @@ HttpCommandResponseCreator::createDynamicHttpResponse(HttpRequestPtr request) {
     CfgHttpHeaders headers;
     HttpResponseJsonPtr http_response;
 
+    std::unique_ptr<void, void (*)(void*)> p(static_cast<void*>(request.get()), [](void* f) {
+        (reinterpret_cast<HttpRequest*>(f))->resetCalloutHandle();
+    });
+
     // Check the basic HTTP authentication.
     if (config_) {
         headers = config_->getHttpHeaders();

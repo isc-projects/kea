@@ -494,6 +494,7 @@ public:
 
             if (io_service_) {
                 io_service_->post(std::bind(callback_, reconnectCtl()));
+                DatabaseConnection::events_to_handle_++;
             }
         }
     }

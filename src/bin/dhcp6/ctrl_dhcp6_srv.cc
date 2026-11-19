@@ -364,6 +364,11 @@ ControlledDhcpv6Srv::commandConfigSetHandler(const string&,
         return (isc::config::createAnswer(CONTROL_RESULT_ERROR,
             "Illegal operation executing 'config-set' on a different thread than main thread"));
     }
+
+    if (DatabaseConnection::events_to_handle_) {
+        return (isc::config::createAnswer(CONTROL_RESULT_ERROR,
+            "Illegal operation executing 'config-set' while events need handling"));
+    }
     const int status_code = CONTROL_RESULT_ERROR;
     ConstElementPtr dhcp6;
     string message;

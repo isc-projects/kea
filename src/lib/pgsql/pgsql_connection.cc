@@ -167,7 +167,7 @@ PgSqlConnection::getVersion(const ParameterMap& parameters,
     PgSqlConnection conn(parameters, ac, cb);
 
     if (!timer_name.empty()) {
-        conn.makeReconnectCtl(timer_name, id);
+        conn.makeReconnectCtl(timer_name, id, true);
     }
 
     // Open the database.

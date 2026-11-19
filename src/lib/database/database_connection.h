@@ -154,7 +154,9 @@ public:
     ///
     /// @param timer_name of the timer used for the ReconnectCtl object.
     /// @param id the ID of the manager.
-    virtual void makeReconnectCtl(const std::string& timer_name, unsigned int id);
+    /// @param startup the startup flag.
+    virtual void makeReconnectCtl(const std::string& timer_name, unsigned int id,
+                                  bool startup = false);
 
     /// @brief The reconnect settings.
     ///
@@ -268,6 +270,10 @@ public:
     /// another database connection attempt.
     static bool retry_;
 
+    /// @brief The counter for events that need to be handled before a new
+    /// "config-set" or "config-reload" command can be processed.
+    static std::atomic<int32_t> events_to_handle_;
+
     /// @brief Throws an exception if the connection is not usable.
     /// @throw DbConnectionUnusable
     void checkUnusable() {
@@ -306,7 +312,9 @@ public:
 protected:
 
     /// @brief Sets the unusable flag to true.
-    void markUnusable() { unusable_ = true; }
+    void markUnusable() {
+        unusable_ = true;
+    }
 
 private:
 
