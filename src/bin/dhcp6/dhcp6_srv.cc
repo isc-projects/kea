@@ -2186,6 +2186,8 @@ Dhcpv6Srv::selectSubnet(const Pkt6Ptr& question, bool& drop) {
                                     CfgMgr::instance().getCurrentCfg()->
                                     getCfgSubnets6()->getAll());
 
+        // Consider to pass the patricia tree too.
+
         auto const tpl(parkingLimitExceeded("subnet6_select"));
         bool const exceeded(get<0>(tpl));
         if (exceeded) {

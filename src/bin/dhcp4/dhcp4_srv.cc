@@ -822,6 +822,7 @@ Dhcpv4Srv::selectSubnet(const Pkt4Ptr& query, bool& drop, bool allow_answer_park
         callout_handle->setArgument("subnet4collection",
                                     cfgmgr.getCurrentCfg()->
                                     getCfgSubnets4()->getAll());
+        // Consider to pass the patricia tree too.
 
         auto const tpl(parkingLimitExceeded("subnet4_select"));
         bool const exceeded(get<0>(tpl));

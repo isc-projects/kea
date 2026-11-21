@@ -132,6 +132,13 @@ public:
         return (&subnets_);
     }
 
+    /// @brief Returns pointer to the patricia tree.
+    ///
+    /// @return A pointer to const Subnet4 tree.
+    const Subnet4Tree* getTree() const {
+        return (&tree_);
+    }
+
     /// @brief Returns const pointer to a subnet identified by the specified
     /// subnet identifier.
     ///

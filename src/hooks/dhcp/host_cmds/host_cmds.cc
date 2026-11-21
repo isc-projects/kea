@@ -588,22 +588,33 @@ HostCmdsImpl::checkHost4(const ConstHostPtr& host) {
         ConstSubnet4Ptr guarded;
         ConstSubnet4Ptr candidate;
         bool others = false;
-        for (auto const& subnet : *subnets->getAll()) {
-            if (!subnet->inRange(addr)) {
-                continue;
-            }
-            if (subnet->clientSupported(ClientClasses())) {
-                if (!candidate) {
-                    candidate = subnet;
-                } else {
-                    others = true;
-                }
-            } else if (!guarded) {
-                guarded = subnet;
-            } else {
-                others = true;
-            }
+        auto const& bytes = addr.toBytes();
+        if (bytes.size() != 4) {
+            // Should not happen (check before)?
+            isc_throw(isc::BadValue, "not IPv4 address '" << addr.toText()
+                      << "'");
         }
+        subnets->getTree()->findPath(bytes,
+            [&] (const Subnet4Tree::NodePtr& node) {
+                if (!node) {
+                    // Should not happen so give up.
+                    return;
+                }
+                for (auto it : node->contents_) {
+                    ConstSubnet4Ptr subnet = it.second;
+                    if (subnet->clientSupported(ClientClasses())) {
+                        if (!candidate) {
+                            candidate = subnet;
+                        } else {
+                            others = true;
+                        }
+                    } else if (!guarded) {
+                        guarded = subnet;
+                    } else {
+                        others = true;
+                    }
+                }
+            });
         if (guarded && candidate) {
             others = true;
         }
@@ -651,29 +662,46 @@ HostCmdsImpl::checkHost6(const ConstHostPtr& host) {
         ConstSubnet6Ptr guarded;
         ConstSubnet6Ptr candidate;
         bool others = false;
-        for (auto const& subnet : *subnets->getAll()) {
-            bool in_range = true;
-            for (auto const& address : addresses) {
-                if (!subnet->inRange(address)) {
-                    in_range = false;
-                    break;
-                }
-            }
-            if (!in_range) {
-                continue;
-            }
-            if (subnet->clientSupported(ClientClasses())) {
-                if (!candidate) {
-                    candidate = subnet;
-                } else {
-                    others = true;
-                }
-            } else if (!guarded) {
-                guarded = subnet;
-            } else {
-                others = true;
-            }
+        // If (when?) we switch to a list prefer front/first to back/last.
+        const IOAddress addr = addresses.back();
+        addresses.pop_back();
+        auto const& bytes = addr.toBytes();
+        if (bytes.size() != 16) {
+            // Should not happen (check before)?
+            isc_throw(isc::BadValue, "not IPv6 address '" << addr.toText()
+                      << "'");
         }
+        subnets->getTree()->findPath(bytes,
+            [&] (const Subnet6Tree::NodePtr& node) {
+                if (!node) {
+                    // Should not happen so give up.
+                    return;
+                }
+                for (auto it : node->contents_) {
+                    ConstSubnet6Ptr subnet = it.second;
+                    bool in_range = true;
+                    for (auto const& address : addresses) {
+                        if (!subnet->inRange(address)) {
+                            in_range = false;
+                            break;
+                        }
+                    }
+                    if (!in_range) {
+                        continue;
+                    }
+                    if (subnet->clientSupported(ClientClasses())) {
+                        if (!candidate) {
+                            candidate = subnet;
+                        } else {
+                            others = true;
+                        }
+                    } else if (!guarded) {
+                        guarded = subnet;
+                    } else {
+                        others = true;
+                    }
+                }
+            });
         if (guarded && candidate) {
             others = true;
         }

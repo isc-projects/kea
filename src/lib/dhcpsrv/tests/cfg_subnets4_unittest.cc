@@ -171,6 +171,8 @@ TEST(CfgSubnets4Test, deleteSubnet) {
 
     // There should be three subnets.
     ASSERT_EQ(3U, cfg.getAll()->size());
+    // There should be 5 (two glues and 3 subnets) tree nodes.
+    EXPECT_EQ(5U, cfg.getTree()->getNodeCount());
     // We're going to remove the subnet #2. Let's make sure it exists before
     // we remove it.
     ASSERT_TRUE(cfg.getByPrefix("192.0.3.0/26"));
@@ -178,11 +180,13 @@ TEST(CfgSubnets4Test, deleteSubnet) {
     // Remove the subnet and make sure it is gone.
     ASSERT_NO_THROW(cfg.del(subnet2));
     ASSERT_EQ(2U, cfg.getAll()->size());
+    EXPECT_EQ(3U, cfg.getTree()->getNodeCount());
     EXPECT_FALSE(cfg.getByPrefix("192.0.3.0/26"));
 
     // Remove another subnet by ID.
     ASSERT_NO_THROW(cfg.del(subnet1->getID()));
     ASSERT_EQ(1U, cfg.getAll()->size());
+    EXPECT_EQ(1U, cfg.getTree()->getNodeCount());
     EXPECT_FALSE(cfg.getByPrefix("192.0.2.0/26"));
 }
 
@@ -204,6 +208,8 @@ TEST(CfgSubnets4Test, replaceSubnet) {
 
     // There should be three subnets.
     ASSERT_EQ(3U, cfg.getAll()->size());
+    // There should be 5 (two glues and 3 subnets) tree nodes.
+    EXPECT_EQ(5U, cfg.getTree()->getNodeCount());
     // We're going to replace  the subnet #2. Let's make sure it exists before
     // we replace it.
     ASSERT_TRUE(cfg.getByPrefix("192.0.3.0/26"));
@@ -215,6 +221,7 @@ TEST(CfgSubnets4Test, replaceSubnet) {
     ASSERT_TRUE(replaced);
     EXPECT_TRUE(replaced == subnet2);
     ASSERT_EQ(3U, cfg.getAll()->size());
+    EXPECT_EQ(5U, cfg.getTree()->getNodeCount());
     Subnet4Ptr returned = cfg.getSubnet(SubnetID(2));
     ASSERT_TRUE(returned);
     EXPECT_TRUE(returned == subnet);
@@ -224,6 +231,7 @@ TEST(CfgSubnets4Test, replaceSubnet) {
     ASSERT_TRUE(replaced);
     EXPECT_TRUE(replaced == subnet);
     ASSERT_EQ(3U, cfg.getAll()->size());
+    EXPECT_EQ(5U, cfg.getTree()->getNodeCount());
     returned = cfg.getSubnet(SubnetID(2));
     ASSERT_TRUE(returned);
     EXPECT_TRUE(returned == subnet2);
@@ -294,6 +302,9 @@ TEST(CfgSubnets4Test, mergeSubnets) {
     // We should have all four subnets, with no changes.
     ASSERT_EQ(4U, cfg_to.getAll()->size());
 
+    // There should be 7 (3 glues and 4 subnets) tree nodes.
+    EXPECT_EQ(7U, cfg_to.getTree()->getNodeCount());
+
     // Should be no changes to the configuration.
     ASSERT_NO_FATAL_FAILURE(checkMergedSubnet(cfg_to, "192.0.1.0/26",
                                               SubnetID(1), 100, shared_network1));
@@ -363,6 +374,8 @@ TEST(CfgSubnets4Test, mergeSubnets) {
     // Merge again.
     ASSERT_NO_THROW(cfg_to.merge(cfg_def, networks, cfg_from));
     ASSERT_EQ(5U, cfg_to.getAll()->size());
+
+    EXPECT_EQ(9U, cfg_to.getTree()->getNodeCount());
 
     // The subnet1 should be replaced by subnet1b.
     ASSERT_NO_FATAL_FAILURE(checkMergedSubnet(cfg_to, "192.0.10.0/26",
