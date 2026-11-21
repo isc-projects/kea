@@ -34,6 +34,7 @@
 #include <cstdint>
 #include <map>
 #include <utility>
+#include <vector>
 
 namespace isc {
 namespace dhcp {
@@ -89,6 +90,13 @@ public:
     /// @return (prefix, prefix length) pair
     std::pair<isc::asiolink::IOAddress, uint8_t> get() const {
         return (std::make_pair(prefix_, prefix_len_));
+    }
+
+    /// @brief Returns first address in binary form.
+    ///
+    /// @return first address vector of octets.
+    std::vector<uint8_t> getFirst() const {
+        return (first_bytes_);
     }
 
     /// @brief Adds a new pool for the subnet.
@@ -431,6 +439,9 @@ protected:
 
     /// @brief a prefix length of the subnet.
     uint8_t prefix_len_;
+
+    /// @brief first address.
+    std::vector<uint8_t> first_bytes_;
 
     /// @brief Shared network name.
     std::string shared_network_name_;

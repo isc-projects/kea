@@ -78,6 +78,7 @@ Subnet::Subnet(const isc::asiolink::IOAddress& prefix, uint8_t len,
         isc_throw(BadValue,
                   "Invalid prefix length specified for subnet: " << len);
     }
+    first_bytes_ = firstAddrInPrefix(prefix, len).toBytes();
 }
 
 bool
@@ -248,6 +249,10 @@ Subnet4::Subnet4(const IOAddress& prefix, uint8_t length,
     if (!prefix.isV4()) {
         isc_throw(BadValue, "Non IPv4 prefix " << prefix.toText()
                   << " specified in subnet4");
+    }
+    if (first_bytes_.size() != 4) {
+        // Should not happen!
+        isc_throw(BadValue, "binary first address is not 4 byte long");
     }
     // Timers.
     setT1(t1);
@@ -629,6 +634,10 @@ Subnet6::Subnet6(const IOAddress& prefix, uint8_t length,
     if (!prefix.isV6()) {
         isc_throw(BadValue, "Non IPv6 prefix " << prefix
                   << " specified in subnet6");
+    }
+    if (first_bytes_.size() != 16) {
+        // Should not happen!
+        isc_throw(BadValue, "binary first address is not 16 byte long");
     }
 
     // Timers.

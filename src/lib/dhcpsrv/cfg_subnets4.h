@@ -351,6 +351,17 @@ public:
 
 private:
 
+    /// @brief Adds subnet to the tree.
+    ///
+    /// @param subnet Pointer to the subnet to be added.
+    void addToTree(const Subnet4Ptr& subnet);
+
+    /// @brief Replaces old by subnet in the tree.
+    ///
+    /// @param old Pointer to the previous subnet.
+    /// @param subnet Pointer to the new subnet.
+    void replaceInTree(const Subnet4Ptr& old, const Subnet4Ptr& subnet);
+
     /// @brief Removes subnet from the tree.
     ///
     /// @param subnet Pointer to the subnet to be removed.

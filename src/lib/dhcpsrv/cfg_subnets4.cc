@@ -26,6 +26,25 @@ namespace isc {
 namespace dhcp {
 
 void
+CfgSubnets4::addToTree(const Subnet4Ptr& subnet) {
+    // Get first address and prefix length.
+    auto const& first = subnet->getFirst();
+    auto const& len = subnet->get().second;
+    // Should never fail as first size is guaranteed to be 4.
+    Subnet4Tree::NodePtr node = tree_.findExact(first, len);
+    if (!node) {
+        node = tree_.insert(first, len);
+    }
+    if (!node) {
+        // Can't happen!
+        isc_throw(Unexpected, "can't insert the prefix in the tree");
+    }
+    static_cast<void>(subnets_.insert(subnet));
+    auto& map = node->contents_;
+    static_cast<void>(map.insert(std::pair(subnet->getID(), subnet)));
+}
+
+void
 CfgSubnets4::add(const Subnet4Ptr& subnet) {
     if (getBySubnetId(subnet->getID())) {
         isc_throw(isc::dhcp::DuplicateSubnetID, "ID of the new IPv4 subnet '"
@@ -38,26 +57,51 @@ CfgSubnets4::add(const Subnet4Ptr& subnet) {
                   << subnet->toText() << "' already exists");
     }
 
-    // Get prefix address and length.
-    auto const& params = subnet->get();
-    // Get first address (can be different from the prefix address).
-    auto const& first = firstAddrInPrefix(params.first, params.second);
-    auto const& bytes = first.toBytes();
-    // Should never fail but call it before logging.
-    Subnet4Tree::NodePtr node = tree_.findExact(bytes, params.second);
-    if (!node) {
-        node = tree_.insert(bytes, params.second);
-    }
-    if (!node) {
-        // Can't happen!
-        isc_throw(Unexpected, "can't insert the prefix in the tree");
-    }
+    addToTree(subnet);
 
     LOG_DEBUG(dhcpsrv_logger, DHCPSRV_DBG_TRACE, DHCPSRV_CFGMGR_ADD_SUBNET4)
               .arg(subnet->toText());
-    static_cast<void>(subnets_.insert(subnet));
-    auto& map = node->contents_;
-    static_cast<void>(map.insert(std::pair(subnet->getID(), subnet)));
+}
+
+void
+CfgSubnets4::replaceInTree(const Subnet4Ptr& old, const Subnet4Ptr& subnet) {
+    // Get first addresses and prefix lengths.
+    auto const& ofirst = old->getFirst();
+    auto const& olen = old->get().second;
+    auto const& first = subnet->getFirst();
+    auto const& len = subnet->get().second;
+    // Should never fail as ofirst (and first) size is guaranteed to be 4.
+    Subnet4Tree::NodePtr onode = tree_.findExact(ofirst, olen);
+    bool same_prefix = ((olen == len) && (ofirst == first));
+    if (!onode) {
+        // Should not happen but easy to recover.
+        same_prefix = false;
+    }
+    if (!same_prefix) {
+        // Remove.
+        if (onode) {
+            auto& omap = onode->contents_;
+            static_cast<void>(omap.erase(old->getID()));
+            if (omap.empty()) {
+                tree_.remove(onode);
+            }
+        }
+        // Add.
+        Subnet4Tree::NodePtr node = tree_.findExact(first, len);
+        if (!node) {
+            node = tree_.insert(first, len);
+        }
+        if (!node) {
+            // Can't happen!
+            isc_throw(Unexpected, "can't insert the prefix in the tree");
+        }
+        auto& map = node->contents_;
+        static_cast<void>(map.insert(std::pair(subnet->getID(), subnet)));
+    } else {
+        // Update.
+        auto& map = onode->contents_;
+        map[subnet->getID()] = subnet;
+    }
 }
 
 Subnet4Ptr
@@ -70,53 +114,12 @@ CfgSubnets4::replace(const Subnet4Ptr& subnet) {
         isc_throw(BadValue, "There is no IPv4 subnet with ID " <<subnet_id);
     }
     Subnet4Ptr old = *subnet_it;
-    // Get prefix address and length pairs.
-    auto const& oparams = old->get();
-    auto const& params = subnet->get();
-    // Get first addresses (can be different from prefix addresses).
-    auto const& ofirst = firstAddrInPrefix(oparams.first, oparams.second);
-    auto const& first = firstAddrInPrefix(params.first, params.second);
-    auto const& obytes = ofirst.toBytes();
-    auto const& bytes = first.toBytes();
-    // Should never fail but call it before logging.
-    Subnet4Tree::NodePtr onode = tree_.findExact(obytes, oparams.second);
-    Subnet4Tree::NodePtr node;
-    bool same_prefix = ((ofirst == first) && (oparams.second == params.second));
-    if (!onode) {
-        // Should not happen but try to recover.
-        same_prefix = false;
-    }
-    if (!same_prefix) {
-        node = tree_.findExact(bytes, params.second);
-        if (!node) {
-            node = tree_.insert(bytes, params.second);
-        }
-        if (!node) {
-            // Can't happen!
-            isc_throw(Unexpected, "can't insert the prefix in the tree");
-        }
-    }
-
     bool ret = index.replace(subnet_it, subnet);
 
     LOG_DEBUG(dhcpsrv_logger, DHCPSRV_DBG_TRACE, DHCPSRV_CFGMGR_UPDATE_SUBNET4)
         .arg(subnet_id).arg(ret);
     if (ret) {
-        if (same_prefix) {
-            // Update.
-            auto& map = onode->contents_;
-            map[subnet->getID()] = subnet;
-        } else {
-            // Remove.
-            auto& omap = onode->contents_;
-            omap.erase(subnet->getID());
-            if (omap.empty()) {
-                tree_.remove(onode);
-            }
-            // Add.
-            auto& map = node->contents_;
-            static_cast<void>(map.insert(std::pair(subnet->getID(), subnet)));
-        }
+        replaceInTree(old, subnet);
         return (old);
     } else {
         return (Subnet4Ptr());
@@ -130,18 +133,11 @@ CfgSubnets4::del(const ConstSubnet4Ptr& subnet) {
 
 void
 CfgSubnets4::delFromTree(const ConstSubnet4Ptr& subnet) {
-    // Get prefix address and length.
-    auto const& params = subnet->get();
-    // Get first address (can be different from the prefix address).
-    auto const& first = firstAddrInPrefix(params.first, params.second);
-    auto const& bytes = first.toBytes();
-    Subnet4Tree::NodePtr node;
-    try {
-        // Should not fail!
-        node = tree_.findExact(bytes, params.second);
-    } catch (...) {
-        // Error happened...
-    }
+    // Get first address and prefix length.
+    auto const& first = subnet->getFirst();
+    auto const& len = subnet->get().second;
+    // Can't fail as first size is guaranteed to be 4.
+    Subnet4Tree::NodePtr node = tree_.findExact(first, len);
     if (!node) {
         // Can't happen but just give up.
         return;
@@ -166,10 +162,11 @@ CfgSubnets4::del(const SubnetID& subnet_id) {
 
     index.erase(subnet_it);
 
+    delFromTree(subnet);
+
     LOG_DEBUG(dhcpsrv_logger, DHCPSRV_DBG_TRACE, DHCPSRV_CFGMGR_DEL_SUBNET4)
         .arg(subnet->toText());
 
-    delFromTree(subnet);
 }
 
 void
@@ -276,22 +273,7 @@ CfgSubnets4::merge(CfgOptionDefPtr cfg_def, CfgSharedNetworks4Ptr networks,
         other_subnet->createAllocators();
 
         // Insert the subnet in the tree.
-        auto const& params = other_subnet->get();
-        // Get first address (can be different from the prefix address).
-        auto const& first = firstAddrInPrefix(params.first, params.second);
-        auto const& bytes = first.toBytes();
-        // Should never fail!
-        Subnet4Tree::NodePtr node = tree_.findExact(bytes, params.second);
-        if (!node) {
-            node = tree_.insert(bytes, params.second);
-        }
-        if (!node) {
-            // Can't happen!
-            isc_throw(Unexpected, "can't insert the prefix in the tree");
-        }
-        auto& map = node->contents_;
-        static_cast<void>(map.insert(std::pair(other_subnet->getID(),
-                                               other_subnet)));
+        addToTree(other_subnet);
     }
 }
 
@@ -579,14 +561,16 @@ ConstSubnet4Ptr
 CfgSubnets4::selectSubnet(const IOAddress& address,
                           const ClientClasses& client_classes) const {
     Subnet4Ptr subnet;
-    try {
-        tree_.findPath(address.toBytes(),
+    auto const& bytes = address.toBytes();
+    if (bytes.size() == 4) {
+        tree_.findPath(bytes,
             [&] (const Subnet4Tree::NodePtr& node) {
                 if (!node) {
                     // Should not happen so give up.
                     return;
                 }
                 for (auto it : node->contents_) {
+                    // As a subnet can't be in two nodes '<' works too here...
                     if (subnet && (subnet->getID() <= it.first)) {
                         return;
                     }
@@ -596,8 +580,6 @@ CfgSubnets4::selectSubnet(const IOAddress& address,
                     subnet = it.second;
                 }
             });
-    } catch (...) {
-        // Error happened...
     }
     if (subnet) {
         LOG_DEBUG(dhcpsrv_logger, DHCPSRV_DBG_TRACE, DHCPSRV_CFGMGR_SUBNET4_ADDR)
@@ -617,8 +599,9 @@ CfgSubnets4::selectSubnet(const IOAddress& address,
 SubnetIDSet
 CfgSubnets4::getLinks(const IOAddress& link_addr) const {
     SubnetIDSet links;
-    try {
-        tree_.findPath(link_addr.toBytes(),
+    auto const& link_bytes = link_addr.toBytes();
+    if (link_bytes.size() == 4) {
+        tree_.findPath(link_bytes,
             [&] (const Subnet4Tree::NodePtr& node) {
                 if (!node) {
                     // Should not happen so give up.
@@ -627,8 +610,6 @@ CfgSubnets4::getLinks(const IOAddress& link_addr) const {
                     links.insert(it.first);
                 }
             });
-    } catch (...) {
-        // Error happened...
     }
     return (links);
 }

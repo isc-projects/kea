@@ -814,7 +814,7 @@ Lease::deleteFromUserContextISC(const std::string elem_name) {
     // Get a mutable copy of the lease's current user context.
     ConstElementPtr user_context = getContext();
     // If there's no context or it does not contain "ISC", we're done.
-    if (!user_context || (user_context->getType() != Element::map) || 
+    if (!user_context || (user_context->getType() != Element::map) ||
         !user_context->contains("ISC")) {
         return (false);
     }

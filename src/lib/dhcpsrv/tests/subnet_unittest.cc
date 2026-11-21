@@ -63,11 +63,18 @@ TEST(Subnet4Test, create) {
                                   1, 2, 3, 10);
     ASSERT_TRUE(subnet);
 
+    auto p = subnet->get();
+    EXPECT_EQ("192.0.2.2", p.first.toText());
+    EXPECT_EQ(16U, p.second);
     EXPECT_EQ("192.0.2.2/16", subnet->toText());
     EXPECT_EQ(1U, subnet->getT1().get());
     EXPECT_EQ(2U, subnet->getT2().get());
     EXPECT_EQ(3U, subnet->getValid().get());
     EXPECT_EQ(10U, subnet->getID());
+    auto first = subnet->getFirst();
+    ASSERT_EQ(4U, first.size());
+    std::vector<uint8_t> expected = { 192, 0, 0, 0 };
+    EXPECT_EQ(expected, first);
 }
 
 // This test verifies the default values set for the subnets and verifies
@@ -167,7 +174,7 @@ TEST(Subnet4Test, defaults) {
 }
 
 TEST(Subnet4Test, inRange) {
-  Subnet4 subnet(IOAddress("192.0.2.1"), 24, 1000, 2000, 3000, SubnetID(1));
+    Subnet4 subnet(IOAddress("192.0.2.1"), 24, 1000, 2000, 3000, SubnetID(1));
 
     EXPECT_EQ(1000U, subnet.getT1().get());
     EXPECT_EQ(2000U, subnet.getT2().get());
@@ -853,16 +860,24 @@ TEST(Subnet6Test, constructor) {
 // This test verifies that the Subnet6 factory function creates a
 // valid subnet instance.
 TEST(Subnet6Test, create) {
-    auto subnet = Subnet6::create(IOAddress("2001:db8:1::"), 64,
+    auto subnet = Subnet6::create(IOAddress("2001:db8:1::1"), 64,
                                   1, 2, 3, 4, 10);
     ASSERT_TRUE(subnet);
 
-    EXPECT_EQ("2001:db8:1::/64", subnet->toText());
+    auto p = subnet->get();
+    EXPECT_EQ("2001:db8:1::1", p.first.toText());
+    EXPECT_EQ(64U, p.second);
+    EXPECT_EQ("2001:db8:1::1/64", subnet->toText());
     EXPECT_EQ(1U, subnet->getT1().get());
     EXPECT_EQ(2U, subnet->getT2().get());
     EXPECT_EQ(3U, subnet->getPreferred().get());
     EXPECT_EQ(4U, subnet->getValid().get());
     EXPECT_EQ(10U, subnet->getID());
+    auto first = subnet->getFirst();
+    ASSERT_EQ(16U, first.size());
+    std::vector<uint8_t> expected =
+        { 0x20, 1, 0xd, 0xb8, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    EXPECT_EQ(expected, first);
 }
 
 // This test verifies the default values set for the shared
