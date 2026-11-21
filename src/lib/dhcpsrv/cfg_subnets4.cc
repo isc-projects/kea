@@ -61,6 +61,7 @@ CfgSubnets4::add(const Subnet4Ptr& subnet) {
 
     LOG_DEBUG(dhcpsrv_logger, DHCPSRV_DBG_TRACE, DHCPSRV_CFGMGR_ADD_SUBNET4)
               .arg(subnet->toText());
+    static_cast<void>(subnets_.insert(subnet));
 }
 
 void
@@ -166,7 +167,6 @@ CfgSubnets4::del(const SubnetID& subnet_id) {
 
     LOG_DEBUG(dhcpsrv_logger, DHCPSRV_DBG_TRACE, DHCPSRV_CFGMGR_DEL_SUBNET4)
         .arg(subnet->toText());
-
 }
 
 void

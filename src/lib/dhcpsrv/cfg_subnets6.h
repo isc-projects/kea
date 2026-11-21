@@ -16,11 +16,19 @@
 #include <dhcpsrv/subnet_id.h>
 #include <dhcpsrv/subnet_selector.h>
 #include <util/optional.h>
+#include <util/patricia_tree.h>
 #include <boost/shared_ptr.hpp>
+#include <map>
 #include <string>
 
 namespace isc {
 namespace dhcp {
+
+/// @brief Type of Patricia tree node contents member.
+typedef std::map<SubnetID, Subnet6Ptr> Subnet6Map;
+
+/// @brief Type of Patricia tree.
+typedef isc::util::PatriciaTree<Subnet6Map> Subnet6Tree;
 
 /// @brief Holds subnets configured for the DHCPv6 server.
 ///
@@ -33,6 +41,10 @@ namespace dhcp {
 /// is selected for the client.
 class CfgSubnets6 : public isc::data::CfgToElement {
 public:
+
+    /// @brief Constructor.
+    CfgSubnets6() : subnets_(), tree_(16) {
+    }
 
     /// @brief Adds new subnet to the configuration.
     ///
@@ -337,9 +349,27 @@ private:
     selectSubnet(const OptionPtr& interface_id,
                  const ClientClasses& client_classes) const;
 
+    /// @brief Adds subnet to the tree.
+    ///
+    /// @param subnet Pointer to the subnet to be added.
+    void addToTree(const Subnet6Ptr& subnet);
+
+    /// @brief Replaces old by subnet in the tree.
+    ///
+    /// @param old Pointer to the previous subnet.
+    /// @param subnet Pointer to the new subnet.
+    void replaceInTree(const Subnet6Ptr& old, const Subnet6Ptr& subnet);
+
+    /// @brief Removes subnet from the tree.
+    ///
+    /// @param subnet Pointer to the subnet to be removed.
+    void delFromTree(const ConstSubnet6Ptr& subnet);
+
     /// @brief A container for IPv6 subnets.
     Subnet6Collection subnets_;
 
+    /// @brief A patricia tree for IPv6 subnets for by address lookup.
+    Subnet6Tree tree_;
 };
 
 /// @name Pointer to the @c CfgSubnets6 objects.

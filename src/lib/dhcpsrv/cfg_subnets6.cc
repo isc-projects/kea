@@ -27,6 +27,25 @@ namespace isc {
 namespace dhcp {
 
 void
+CfgSubnets6::addToTree(const Subnet6Ptr& subnet) {
+    // Get first address and prefix length.
+    auto const& first = subnet->getFirst();
+    auto const& len = subnet->get().second;
+    // Should never fail as first size is guaranteed to be 16.
+    Subnet6Tree::NodePtr node = tree_.findExact(first, len);
+    if (!node) {
+        node = tree_.insert(first, len);
+    }
+    if (!node) {
+        // Can't happen!
+        isc_throw(Unexpected, "can't insert the prefix in the tree");
+    }
+    static_cast<void>(subnets_.insert(subnet));
+    auto& map = node->contents_;
+    static_cast<void>(map.insert(std::pair(subnet->getID(), subnet)));
+}
+
+void
 CfgSubnets6::add(const Subnet6Ptr& subnet) {
     if (getBySubnetId(subnet->getID())) {
         isc_throw(isc::dhcp::DuplicateSubnetID, "ID of the new IPv6 subnet '"
@@ -39,9 +58,52 @@ CfgSubnets6::add(const Subnet6Ptr& subnet) {
                   << subnet->toText() << "' already exists");
     }
 
+    addToTree(subnet);
+
     LOG_DEBUG(dhcpsrv_logger, DHCPSRV_DBG_TRACE, DHCPSRV_CFGMGR_ADD_SUBNET6)
               .arg(subnet->toText());
     static_cast<void>(subnets_.insert(subnet));
+}
+
+void
+CfgSubnets6::replaceInTree(const Subnet6Ptr& old, const Subnet6Ptr& subnet) {
+    // Get first addresses and prefix lengths.
+    auto const& ofirst = old->getFirst();
+    auto const& olen = old->get().second;
+    auto const& first = subnet->getFirst();
+    auto const& len = subnet->get().second;
+    // Should never fail as ofirst (and first) size is guaranteed to be 16.
+    Subnet6Tree::NodePtr onode = tree_.findExact(ofirst, olen);
+    bool same_prefix = ((olen == len) && (ofirst == first));
+    if (!onode) {
+        // Should not happen but easy to recover.
+        same_prefix = false;
+    }
+    if (!same_prefix) {
+        // Remove.
+        if (onode) {
+            auto& omap = onode->contents_;
+            static_cast<void>(omap.erase(old->getID()));
+            if (omap.empty()) {
+                tree_.remove(onode);
+            }
+        }
+        // Add.
+        Subnet6Tree::NodePtr node = tree_.findExact(first, len);
+        if (!node) {
+            node = tree_.insert(first, len);
+        }
+        if (!node) {
+            // Can't happen!
+            isc_throw(Unexpected, "can't insert the prefix in the tree");
+        }
+        auto& map = node->contents_;
+        static_cast<void>(map.insert(std::pair(subnet->getID(), subnet)));
+    } else {
+        // Update.
+        auto& map = onode->contents_;
+        map[subnet->getID()] = subnet;
+    }
 }
 
 Subnet6Ptr
@@ -59,6 +121,7 @@ CfgSubnets6::replace(const Subnet6Ptr& subnet) {
     LOG_DEBUG(dhcpsrv_logger, DHCPSRV_DBG_TRACE, DHCPSRV_CFGMGR_UPDATE_SUBNET6)
         .arg(subnet_id).arg(ret);
     if (ret) {
+        replaceInTree(old, subnet);
         return (old);
     } else {
         return (Subnet6Ptr());
@@ -68,6 +131,24 @@ CfgSubnets6::replace(const Subnet6Ptr& subnet) {
 void
 CfgSubnets6::del(const ConstSubnet6Ptr& subnet) {
     del(subnet->getID());
+}
+
+void
+CfgSubnets6::delFromTree(const ConstSubnet6Ptr& subnet) {
+    // Get first address and prefix length.
+    auto const& first = subnet->getFirst();
+    auto const& len = subnet->get().second;
+    // Can't fail as first size is guaranteed to be 16.
+    Subnet6Tree::NodePtr node = tree_.findExact(first, len);
+    if (!node) {
+        // Can't happen but just give up.
+        return;
+    }
+    auto& map = node->contents_;
+    map.erase(subnet->getID());
+    if (map.empty()) {
+        tree_.remove(node);
+    }
 }
 
 void
@@ -82,6 +163,8 @@ CfgSubnets6::del(const SubnetID& subnet_id) {
     Subnet6Ptr subnet = *subnet_it;
 
     index.erase(subnet_it);
+
+    delFromTree(subnet);
 
     LOG_DEBUG(dhcpsrv_logger, DHCPSRV_DBG_TRACE, DHCPSRV_CFGMGR_DEL_SUBNET6)
         .arg(subnet->toText());
@@ -123,6 +206,7 @@ CfgSubnets6::merge(CfgOptionDefPtr cfg_def, CfgSharedNetworks6Ptr networks,
 
             // Now we remove the existing subnet.
             index_id.erase(subnet_it);
+            delFromTree(existing_subnet);
         }
 
         // Check if there is a subnet with the same prefix.
@@ -147,6 +231,7 @@ CfgSubnets6::merge(CfgOptionDefPtr cfg_def, CfgSharedNetworks6Ptr networks,
 
             // Now we remove the existing subnet.
             index_prefix.erase(subnet_prefix_it);
+            delFromTree(existing_subnet);
         }
 
         // Create the subnet's options based on the given definitions.
@@ -189,6 +274,9 @@ CfgSubnets6::merge(CfgOptionDefPtr cfg_def, CfgSharedNetworks6Ptr networks,
         }
         // Instantiate the configured allocators and their states.
         other_subnet->createAllocators();
+
+        // Insert the subnet in the tree.
+        addToTree(other_subnet);
     }
 }
 
@@ -300,14 +388,34 @@ CfgSubnets6::selectSubnet(const asiolink::IOAddress& address,
         }
     }
 
-    // No success so far. Check if the specified address is in range
-    // with any subnet.
-    for (auto const& subnet : subnets_) {
-        if (subnet->inRange(address) && subnet->clientSupported(client_classes)) {
-            LOG_DEBUG(dhcpsrv_logger, DHCPSRV_DBG_TRACE, DHCPSRV_CFGMGR_SUBNET6)
-                      .arg(subnet->toText()).arg(address.toText());
-            return (subnet);
-        }
+    // No success so far. Check if the specified address matches
+    // any subnet in the patricia tree.
+    Subnet6Ptr subnet;
+    auto const& bytes = address.toBytes();
+    if (bytes.size() == 16) {
+        tree_.findPath(bytes,
+            [&] (const Subnet6Tree::NodePtr& node) {
+                if (!node) {
+                    // Should not happen so give up.
+                    return;
+                }
+                for (auto it : node->contents_) {
+                    // As a subnet can't be in two nodes '<' works too here...
+                    if (subnet && (subnet->getID() <= it.first)) {
+                        return;
+                    }
+                    if (!it.second->clientSupported(client_classes)) {
+                        continue;
+                    }
+                    subnet = it.second;
+                }
+            });
+    }
+    if (subnet) {
+        LOG_DEBUG(dhcpsrv_logger, DHCPSRV_DBG_TRACE, DHCPSRV_CFGMGR_SUBNET6)
+            .arg(subnet->toText()).
+            arg(address.toText());
+        return (subnet);
     }
 
     LOG_DEBUG(dhcpsrv_logger, DHCPSRV_DBG_TRACE,
@@ -386,11 +494,17 @@ CfgSubnets6::getSubnet(const SubnetID subnet_id) const {
 SubnetIDSet
 CfgSubnets6::getLinks(const IOAddress& link_addr) const {
     SubnetIDSet links;
-    for (auto const& subnet : subnets_) {
-        if (!subnet->inRange(link_addr)) {
-            continue;
-        }
-        links.insert(subnet->getID());
+    auto const& link_bytes = link_addr.toBytes();
+    if (link_bytes.size() == 16) {
+        tree_.findPath(link_bytes,
+            [&] (const Subnet6Tree::NodePtr& node) {
+                if (!node) {
+                    // Should not happen so give up.
+                }
+                for (auto it : node->contents_) {
+                    links.insert(it.first);
+                }
+            });
     }
     return (links);
 }
