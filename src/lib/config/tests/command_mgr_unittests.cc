@@ -567,28 +567,28 @@ TEST_F(CommandMgrTest, commandProcessedHookReplaceResponse) {
 TEST_F(CommandMgrTest, calloutContext) {
     // Register callout so as we can check that it is called before
     // processing the command by the manager.
-     HooksManager::preCalloutsLibraryHandle().registerCallout(
+    HooksManager::preCalloutsLibraryHandle().registerCallout(
         "command_processing", command_processing_callout);
 
-     // Register callout so as we can check that it is called after
-     // processing the command by the manager.
-     HooksManager::preCalloutsLibraryHandle().registerCallout(
+    // Register callout so as we can check that it is called after
+    // processing the command by the manager.
+    HooksManager::preCalloutsLibraryHandle().registerCallout(
         "command_processed", command_processed_callout);
 
-     // Install local handler
-     EXPECT_NO_THROW(CommandMgr::instance().registerCommand("my-command",
-                                                            my_handler));
+    // Install local handler
+    EXPECT_NO_THROW(CommandMgr::instance().registerCommand("my-command",
+                                                           my_handler));
 
-     // Set the input context
-     callout_in_context_ = "my context is here";
+    // Set the input context
+    callout_in_context_ = "my context is here";
 
-     // Now tell CommandMgr to process a command 'my-command' with the
-     // specified parameter.
-     ElementPtr my_params = Element::fromJSON("[ \"foo\", \"bar\" ]");
+    // Now tell CommandMgr to process a command 'my-command' with the
+    // specified parameter.
+    ElementPtr my_params = Element::fromJSON("[ \"foo\", \"bar\" ]");
 
-     ConstElementPtr command = createCommand("my-command", my_params);
-     ASSERT_NO_THROW(CommandMgr::instance().processCommand(command));
+    ConstElementPtr command = createCommand("my-command", my_params);
+    ASSERT_NO_THROW(CommandMgr::instance().processCommand(command));
 
-     // Check the output context
-     EXPECT_EQ(callout_in_context_, callout_out_context_);
+    // Check the output context
+    EXPECT_EQ(callout_in_context_, callout_out_context_);
 }

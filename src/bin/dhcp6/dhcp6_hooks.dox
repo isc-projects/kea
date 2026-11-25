@@ -511,7 +511,7 @@ called before "subnet6_select".
    - name: @b name, type: std::string, direction: <b>in</b>
    - name: @b arguments type: isc::data::ConstElementPtr, direction: <b>in</b>
 
- - @b Description: this callout is executed after the DHCPv6 server receives
+ - @b Description: this callout is executed before the DHCPv6 server receives
    and processes a control command over the command channel (typically unix domain socket).
    The "name" argument is the name of the command processing.
    The "arguments" argument is a pointer to the parsed JSON structure
