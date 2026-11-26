@@ -134,7 +134,8 @@ DatabaseConnection::configuredReadOnly() const {
 }
 
 void
-DatabaseConnection::makeReconnectCtl(const std::string& timer_name, unsigned int id, bool startup) {
+DatabaseConnection::makeReconnectCtl(const std::string& timer_name, unsigned int id,
+                                     bool startup) {
     string type = "unknown";
     unsigned int retries = 0;
     unsigned int interval = 0;
@@ -170,7 +171,8 @@ DatabaseConnection::makeReconnectCtl(const std::string& timer_name, unsigned int
     }
 
     reconnect_ctl_ = boost::make_shared<ReconnectCtl>(type, timer_name, retries,
-                                                      interval, action, id, startup);
+                                                      interval, action, id,
+                                                      startup);
 }
 
 bool
@@ -305,7 +307,7 @@ DbCallback DatabaseConnection::db_failed_callback_ = 0;
 bool DatabaseConnection::retry_ = false;
 IOServicePtr DatabaseConnection::io_service_ = IOServicePtr();
 
-std::atomic<int32_t> DatabaseConnection::events_to_handle_;
+std::atomic<size_t> DatabaseConnection::events_to_handle_;
 
 bool DatabaseConnection::test_mode_ = false;
 

@@ -84,7 +84,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
 
     // Creating temp config file
     std::string path = fuzz::writeTempConfig(false);
-    std::unique_ptr<void, void(*)(void*)> p(static_cast<void*>(&path), [](void* f) { fuzz::deleteTempFile(*reinterpret_cast<std::string*>(f)); });
+    fuzz::TempFileScope tfs(path);
     if (path.empty()) {
         // Early exit if configuration file creation failed
         return 0;
@@ -92,7 +92,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
 
     // Creating temp lease file
     std::string lease_path = fuzz::writeTempLease(false);
-    std::unique_ptr<void, void(*)(void*)> pl(static_cast<void*>(&lease_path), [](void* f) { fuzz::deleteTempFile(*reinterpret_cast<std::string*>(f)); });
+    fuzz::TempFileScope ltfs(lease_path);
 
     Pkt6Ptr pkt;
     std::unique_ptr<MyDhcpv6Srv> srv;

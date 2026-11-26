@@ -1396,9 +1396,7 @@ TEST_F(HttpCtrlChannelDhcpv6Test, configSetLFCRunning) {
                                                     Memfile_LeaseMgr::FILE_PID));
     pid_file.write();
 
-    std::unique_ptr<void, void (*)(void*)> p(static_cast<void*>(&pid_file), [](void* f) {
-        reinterpret_cast<PIDFile*>(f)->deleteFile();
-    });
+    PIDFileScope pfs(pid_file);
 
     // Send the config-set command
     sendHttpCommand(os.str(), response);
@@ -1546,9 +1544,7 @@ TEST_F(HttpCtrlChannelDhcpv6Test, configSetLFCRunning2) {
                                                     Memfile_LeaseMgr::FILE_PID));
     pid_file.write();
 
-    std::unique_ptr<void, void (*)(void*)> p(static_cast<void*>(&pid_file), [](void* f) {
-        reinterpret_cast<PIDFile*>(f)->deleteFile();
-    });
+    PIDFileScope pfs(pid_file);
 
     // Send the config-set command
     sendHttpCommand(os.str(), response);
@@ -1894,9 +1890,7 @@ TEST_F(HttpsCtrlChannelDhcpv6Test, configSetLFCRunning) {
                                                     Memfile_LeaseMgr::FILE_PID));
     pid_file.write();
 
-    std::unique_ptr<void, void (*)(void*)> p(static_cast<void*>(&pid_file), [](void* f) {
-        reinterpret_cast<PIDFile*>(f)->deleteFile();
-    });
+    PIDFileScope pfs(pid_file);
 
     // Send the config-set command
     sendHttpCommand(os.str(), response);
@@ -2053,9 +2047,7 @@ TEST_F(HttpsCtrlChannelDhcpv6Test, configSetLFCRunning2) {
                                                     Memfile_LeaseMgr::FILE_PID));
     pid_file.write();
 
-    std::unique_ptr<void, void (*)(void*)> p(static_cast<void*>(&pid_file), [](void* f) {
-        reinterpret_cast<PIDFile*>(f)->deleteFile();
-    });
+    PIDFileScope pfs(pid_file);
 
     // Send the config-set command
     sendHttpCommand(os.str(), response);
@@ -3247,9 +3239,7 @@ BaseCtrlChannelDhcpv6Test::testConfigReloadLFCRunning() {
                                                     Memfile_LeaseMgr::FILE_PID));
     pid_file.write();
 
-    std::unique_ptr<void, void (*)(void*)> p(static_cast<void*>(&pid_file), [](void* pf) {
-        reinterpret_cast<PIDFile*>(pf)->deleteFile();
-    });
+    PIDFileScope pfs(pid_file);
 
     // This command should reload test8.json config.
     sendHttpCommand("{ \"command\": \"config-reload\" }", response);
@@ -3310,9 +3300,7 @@ BaseCtrlChannelDhcpv6Test::testConfigReloadLFCRunning2() {
                                                     Memfile_LeaseMgr::FILE_PID));
     pid_file.write();
 
-    std::unique_ptr<void, void (*)(void*)> p(static_cast<void*>(&pid_file), [](void* pf) {
-        reinterpret_cast<PIDFile*>(pf)->deleteFile();
-    });
+    PIDFileScope pfs(pid_file);
 
     // This command should reload test8.json config.
     sendHttpCommand("{ \"command\": \"config-reload\" }", response);

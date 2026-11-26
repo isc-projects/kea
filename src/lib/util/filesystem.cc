@@ -16,7 +16,6 @@
 #include <string>
 #include <iostream>
 
-#include <dirent.h>
 #include <fcntl.h>
 #include <unistd.h>
 
@@ -237,7 +236,7 @@ TemporaryDirectory::~TemporaryDirectory() {
         return;
     }
 
-    std::unique_ptr<DIR, void(*)(DIR*)> defer(dir, [](DIR* d) { closedir(d); });
+    DirScope ds(dir);
 
     struct dirent *i;
     string filepath;

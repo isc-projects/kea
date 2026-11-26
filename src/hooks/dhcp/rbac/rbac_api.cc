@@ -9,7 +9,9 @@
 #include <exceptions/exceptions.h>
 
 #include <rbac/rbac_api.h>
-#include <rbac_log.h>
+#include <rbac/rbac_log.h>
+#include <util/filesystem.h>
+
 
 // C++11 has no directory walking tool.
 #include <cerrno>
@@ -49,7 +51,7 @@ Api::fillApiTable(const string& dirname) {
             isc_throw(BadValue, "can't open directory '" << dirname
                       << "': " << string(strerror(errno)));
         }
-        std::unique_ptr<DIR, void(*)(DIR*)> defer(dir, [](DIR* d) { closedir(d); });
+        util::file::DirScope ds(dir);
         for (;;) {
             struct dirent *ent = readdir(dir);
             if (!ent) {

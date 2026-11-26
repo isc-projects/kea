@@ -142,7 +142,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     try {
         // File base parsing
         std::string path = fuzz::writeTempFile(limit_payload, "json");
-        std::unique_ptr<void, void(*)(void*)> p(static_cast<void*>(&path), [](void* f) { unlink((*reinterpret_cast<std::string*>(f)).c_str()); });
+        fuzz::TempFileScope tfs(path);
         if (!path.empty()) {
             ElementPtr fileTree = ctx.parseFile(path, Parser6Context::PARSER_DHCP6);
             if (fileTree) {

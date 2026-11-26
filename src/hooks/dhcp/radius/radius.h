@@ -151,6 +151,20 @@ typedef boost::shared_ptr<RadiusImpl> RadiusImplPtr;
 class RadiusImpl : public data::CfgToElement, public boost::noncopyable {
 public:
 
+    /// @brief RAII class to handle RadiusImpl shutdown flag.
+    class RadiusImplScope {
+    public:
+
+        /// @brief Constructor.
+        RadiusImplScope() {
+        }
+
+        /// @brief Destructor.
+        ~RadiusImplScope() {
+            RadiusImpl::shutdown_ = false;
+        }
+    };
+
     /// @brief RadiusImpl is a singleton class. This method returns reference
     /// to its sole instance.
     ///

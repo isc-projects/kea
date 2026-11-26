@@ -8,6 +8,8 @@
 #define KEA_UTIL_FILESYSTEM_H
 
 #include <exceptions/exceptions.h>
+
+#include <dirent.h>
 #include <sys/stat.h>
 #include <string>
 #include <boost/noncopyable.hpp>
@@ -350,6 +352,23 @@ private:
 
 /// @brief Defines a pointer to a PathChecker.
 typedef boost::shared_ptr<PathChecker> PathCheckerPtr;
+
+/// @brief RAII class to handle DIR close.
+class DirScope {
+public:
+    /// @brief Constructor.
+    DirScope(DIR* d) : d_(d) {
+    }
+
+    /// @brief Destructor.
+    DirScope() {
+        closedir(d_);
+    }
+
+private:
+    ///@brief The directory.
+    DIR* d_;
+};
 
 }  // namespace file
 }  // namespace util

@@ -55,6 +55,25 @@ typedef boost::shared_ptr<Connection> ConnectionPtr;
 class Connection : public boost::enable_shared_from_this<Connection> {
 public:
 
+    /// @brief RAII class to handle Connection defer flag.
+    class ConnectionDeferScope {
+    public:
+
+        /// @brief Constructor.
+        ConnectionDeferScope(Connection& c) : c_(c) {
+        }
+
+        /// @brief Destructor.
+        ~ConnectionDeferScope() {
+            c_.defer_shutdown_ = false;
+        }
+
+    private:
+
+        /// @brief The connection.
+        Connection& c_;
+    };
+
     /// @brief Constructor.
     ///
     /// This constructor registers a socket of this connection in the Interface
@@ -371,9 +390,7 @@ Connection::receiveHandler(const boost::system::error_code& ec,
 
             defer_shutdown_ = true;
 
-            std::unique_ptr<Connection, void (*)(Connection*)> p(this, [](Connection* c) {
-                c->defer_shutdown_ = false;
-            });
+            ConnectionDeferScope cds(*this);
 
             // Cancel the timer to make sure that long lasting command
             // processing doesn't cause the timeout.

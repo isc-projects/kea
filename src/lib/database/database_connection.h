@@ -272,7 +272,7 @@ public:
 
     /// @brief The counter for events that need to be handled before a new
     /// "config-set" or "config-reload" command can be processed.
-    static std::atomic<int32_t> events_to_handle_;
+    static std::atomic<size_t> events_to_handle_;
 
     /// @brief Throws an exception if the connection is not usable.
     /// @throw DbConnectionUnusable
@@ -363,6 +363,27 @@ public:
     ~DbConnectionInitWithRetry() {
         DatabaseConnection::retry_ = false;
     }
+};
+
+/// @brief RAII class to handle events related to DB reconnect retries
+/// on server startup.
+class DBReconnectOnStartupScope {
+public:
+    /// @brief Constructor.
+    DBReconnectOnStartupScope(util::ReconnectCtl& rc) : rc_(rc) {
+    }
+
+    /// @brief Destructor.
+    ~DBReconnectOnStartupScope() {
+        if (rc_.getOnStartup()) {
+            DatabaseConnection::events_to_handle_--;
+            rc_.setOnStartup(false);
+        }
+    }
+
+private:
+    /// @brief The ReconnectCtl.
+    util::ReconnectCtl& rc_;
 };
 
 }  // namespace db

@@ -67,7 +67,7 @@ main(int, char* argv[]) {
                  << strerror(errno) << endl;
             return 1;
         }
-        std::unique_ptr<DIR, void(*)(DIR*)> defer(dfd, [](DIR* d) { closedir(d); });
+        util::file::DirScope ds(dfd);
         while ((dp = readdir(dfd)) != nullptr) {
             string file(dp->d_name);
             if (file == "." || file == "..") {

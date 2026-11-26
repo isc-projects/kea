@@ -306,6 +306,25 @@ protected:
     std::string custom_;
 };
 
+/// @brief RAII class to handle Request CalloutHandle reset.
+class RequestCalloutHandleScope {
+public:
+
+    /// @brief Constructor.
+    RequestCalloutHandleScope(HttpRequest& r) : r_(r) {
+    }
+
+    /// @brief Destructor.
+    ~RequestCalloutHandleScope() {
+        r_.resetCalloutHandle();
+    }
+
+private:
+
+    /// @brief The connection.
+    HttpRequest& r_;
+};
+
 }
 }
 

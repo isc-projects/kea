@@ -143,6 +143,25 @@ private:
     bool locked_;
 };
 
+/// @brief RAII class to handle PIDFile removal.
+class PIDFileScope {
+public:
+    /// @brief Constructor.
+    PIDFileScope(PIDFile& pf) : pf_(pf) {
+    }
+
+    /// @brief Destructor.
+    ///
+    /// Deletes the PID file.
+    ~PIDFileScope() {
+        pf_.deleteFile();
+    }
+
+private:
+    /// @brief The PID file.
+    PIDFile& pf_;
+};
+
 } // namespace isc::util
 } // namespace isc
 

@@ -155,6 +155,7 @@ public:
     /// This method never throws an exception.
     const void* getOtherData() const;
 private:
+    /// \brief helper function for string and lexer constructors
     std::unique_ptr<TSIGImpl> constructFromLexer(MasterLexer& lexer, const Name* origin);
 
     std::unique_ptr<TSIGImpl> impl_;
@@ -363,7 +364,7 @@ public:
     // specialized methods
     const RRType& typeCovered() const;
 private:
-    // helper function for string and lexer constructors
+    /// \brief helper function for string and lexer constructors
     std::unique_ptr<RRSIGImpl> constructFromLexer(MasterLexer& lexer, const Name* origin);
 
     std::unique_ptr<RRSIGImpl> impl_;
@@ -516,6 +517,7 @@ public:
     static const uint16_t GSS_API_MODE;
 
 private:
+    /// \brief helper function for string and lexer constructors
     std::unique_ptr<TKEYImpl> constructFromLexer(MasterLexer& lexer, const Name* origin);
 
     std::unique_ptr<TKEYImpl> impl_;

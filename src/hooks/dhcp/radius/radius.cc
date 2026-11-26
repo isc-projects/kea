@@ -310,7 +310,7 @@ void RadiusImpl::cleanup() {
 
 void RadiusImpl::reset() {
     RadiusImpl::shutdown_ = true;
-    std::unique_ptr<void, void(*)(void*)> p(static_cast<void*>(this), [](void*) { RadiusImpl::shutdown_ = false; });
+    RadiusImplScope ris;
     cleanup();
 }
 

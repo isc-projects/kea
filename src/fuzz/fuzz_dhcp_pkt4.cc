@@ -65,7 +65,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
 
     // Create temporary configuration file
     std::string path = fuzz::writeTempConfig(true);
-    std::unique_ptr<void, void(*)(void*)> p(static_cast<void*>(&path), [](void* f) { fuzz::deleteTempFile(*reinterpret_cast<std::string*>(f)); });
+    fuzz::TempFileScope tfs(path);
     if (path.empty()) {
         // Early exit if configuration file creation failed
         return 0;

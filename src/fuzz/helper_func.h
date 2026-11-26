@@ -87,6 +87,17 @@ namespace fuzz {
     std::string writeTempFile(const std::string& payload, const char* suffix = "json", const std::string& explicit_path = "");
     void deleteTempFile(std::string file_path);
     isc::data::ElementPtr parseJSON(const std::string& s);
+
+    class TempFileScope {
+    public:
+        TempFileScope(const std::string& s) : s_(s) {
+        }
+        ~TempFileScope() {
+            fuzz::deleteTempFile(s_);
+        }
+    private:
+        const std::string& s_;
+    };
 }
 
 #endif  // KEA_FUZZ_HELPER_FUNC_H

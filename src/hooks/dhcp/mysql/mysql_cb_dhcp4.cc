@@ -3101,13 +3101,7 @@ public:
     /// @return true if connection has been recovered, false otherwise.
     static bool dbReconnect(ReconnectCtlPtr db_reconnect_ctl) {
         MultiThreadingCriticalSection cs;
-        std::unique_ptr<void, void (*)(void*)> p(static_cast<void*>(db_reconnect_ctl.get()), [](void* f) {
-            ReconnectCtl* reconnect_ctl = reinterpret_cast<ReconnectCtl*>(f);
-            if (reconnect_ctl->getOnStartup()) {
-                DatabaseConnection::events_to_handle_--;
-                reconnect_ctl->setOnStartup(false);
-            }
-        });
+        DBReconnectOnStartupScope dbrcss(*db_reconnect_ctl);
 
         // Invoke application layer connection lost callback.
         if (!DatabaseConnection::invokeDbLostCallback(db_reconnect_ctl)) {

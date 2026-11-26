@@ -241,6 +241,25 @@ protected:
 
 public:
 
+    /// @brief RAII class to handle HttpConnection defer flag.
+    class HttpConnectionDeferScope {
+    public:
+
+        /// @brief Constructor.
+        HttpConnectionDeferScope(HttpConnection& c) : c_(c) {
+        }
+
+        /// @brief Destructor.
+        ~HttpConnectionDeferScope() {
+            c_.defer_shutdown_ = false;
+        }
+
+    private:
+
+        ///@brief The connection.
+        HttpConnection& c_;
+    };
+
     /// @brief Constructor.
     ///
     /// @param io_service IO service to be used by the connection.
