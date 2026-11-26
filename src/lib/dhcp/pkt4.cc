@@ -88,10 +88,12 @@ Pkt4::pack() {
         size_t hw_len = hwaddr_->hwaddr_.size();
         size_t hw_offset = 0;
 
-        if (hwaddr_->htype_ == HTYPE_INFINIBAND && hw_len == HWAddr::INFINIBAND_HWADDR_LEN) {
+        if (hwaddr_->htype_ == HTYPE_INFINIBAND &&
+            hw_len == HWAddr::INFINIBAND_HWADDR_LEN) {
             // According to RFC4390, hlen MUST be zero and chaddr zeroed out.
             // However, at least dhclient can't handle that and fails.
-            // Instead, return the last 8 bytes, which contain the actual unique hw part.
+            // Instead, return the last 8 bytes, which contain the actual
+            // unique hw part.
             hw_len = 8;
             hw_offset = HWAddr::INFINIBAND_HWADDR_LEN - 8;
         }
@@ -514,7 +516,7 @@ void
 Pkt4::setHWAddrMember(const uint8_t htype, const uint8_t hlen,
                       const std::vector<uint8_t>& mac_addr,
                       HWAddrPtr& hw_addr) {
-    if (mac_addr.empty() && (hlen > 0) ) {
+    if (mac_addr.empty() && (hlen > 0)) {
         isc_throw(OutOfRange, "Invalid HW Address specified");
     }
 

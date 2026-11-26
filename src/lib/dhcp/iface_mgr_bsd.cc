@@ -113,15 +113,17 @@ IfaceMgr::detectIfaces(bool update_only) {
 
             struct if_data * ifdata =
                 reinterpret_cast<struct if_data *>(ifptr->ifa_data);
-            if ((ifptr->ifa_flags & IFF_BROADCAST) && (ifptr->ifa_broadaddr)) {
+            if ((ifptr->ifa_flags & IFF_BROADCAST) && ifptr->ifa_broadaddr) {
                 ldata = reinterpret_cast<struct sockaddr_dl *>(ifptr->ifa_broadaddr);
                 ptr = reinterpret_cast<uint8_t *>(LLADDR(ldata));
 
                 iface_iter->second->setBcastMac(ptr, ldata->sdl_alen);
             } else if (ifdata->ifi_type == HTYPE_INFINIBAND) {
-                iface_iter->second->setBcastMac(default_ib_bcast_addr, sizeof(default_ib_bcast_addr));
+                iface_iter->second->setBcastMac(default_ib_bcast_addr,
+                                                sizeof(default_ib_bcast_addr));
             } else if (ifdata->ifi_type == HTYPE_ETHER) {
-                iface_iter->second->setBcastMac(default_ether_bcast_addr, sizeof(default_ether_bcast_addr));
+                iface_iter->second->setBcastMac(default_ether_bcast_addr,
+                                                sizeof(default_ether_bcast_addr));
             }
         } else if (ifptr->ifa_addr->sa_family == AF_INET6) {
             // IPv6 Addr

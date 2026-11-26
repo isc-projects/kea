@@ -125,7 +125,7 @@ public:
     /// @brief Returns text representation of the packet.
     ///
     /// This function is useful mainly for debugging.
-    /// @param verbose output includes secs, flags and if they are populated: 
+    /// @param verbose output includes secs, flags and if they are populated:
     /// ciaddr, yiaddr, siaddr, giaddr, sname, and file
     /// @return string with text representation
     std::string toText(bool verbose = false) const;

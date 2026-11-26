@@ -28,9 +28,11 @@ public:
 
 /// Size of the Ethernet frame header.
 static const size_t ETHERNET_HEADER_LEN = 14;
+
 /// Offset of the 2-byte word in the Ethernet packet which
 /// holds the type of the protocol it encapsulates.
 static const size_t ETHERNET_PACKET_TYPE_OFFSET = 12;
+
 /// This value is held in the Ethertype field of Ethernet frame
 /// and indicates that an IP packet is encapsulated with this
 /// frame. In the standard headers, there is an ETHERTYPE_IP,
@@ -42,6 +44,7 @@ static const uint16_t ETHERNET_TYPE_IP = 0x0800;
 
 /// Size of the IPoIB pseude frame header.
 static const size_t IPOIB_HEADER_LEN = 24;
+
 /// Offset of the 2-byte word in the IPoIB pseudo packet which
 /// holds the type of the protocol it encapsulates.
 static const size_t IPOIB_PACKET_TYPE_OFFSET = 20;
@@ -79,7 +82,7 @@ static const size_t UDP_DEST_PORT = 2;
 /// @param [out] pkt packet object receiving HW source address read from header.
 ///
 /// @throw InvalidPacketHeader if packet header is truncated
-/// @throw BadValue if pkt object is NULL.
+/// @throw BadValue if pkt object is null.
 void decodeEthernetHeader(util::InputBuffer& buf, Pkt4Ptr& pkt);
 
 /// @brief Decode the IPoIB pseudo header.
@@ -98,7 +101,7 @@ void decodeEthernetHeader(util::InputBuffer& buf, Pkt4Ptr& pkt);
 /// @param [out] pkt packet object receiving HW source address read from header.
 ///
 /// @throw InvalidPacketHeader if packet header is truncated
-/// @throw BadValue if pkt object is NULL.
+/// @throw BadValue if pkt object is null.
 void decodeIPoIBHeader(util::InputBuffer& buf, Pkt4Ptr& pkt);
 
 /// @brief Decode IP and UDP header.
@@ -117,7 +120,7 @@ void decodeIPoIBHeader(util::InputBuffer& buf, Pkt4Ptr& pkt);
 /// are stored.
 ///
 /// @throw InvalidPacketHeader if packet header is truncated
-/// @throw BadValue if pkt object is NULL.
+/// @throw BadValue if pkt object is null.
 void decodeIpUdpHeader(util::InputBuffer& buf, Pkt4Ptr& pkt);
 
 /// @brief Writes ethernet frame header into a buffer.

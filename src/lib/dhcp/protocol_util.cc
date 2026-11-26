@@ -21,8 +21,9 @@ using namespace isc::dhcp;
 namespace {
 
 // Empty infiniband header
-static HWAddr zero_ib_hwaddr(&std::vector<uint8_t>(HWAddr::INFINIBAND_HWADDR_LEN)[0],
-                             HWAddr::INFINIBAND_HWADDR_LEN, HTYPE_INFINIBAND);
+static HWAddr
+zero_ib_hwaddr(&std::vector<uint8_t>(HWAddr::INFINIBAND_HWADDR_LEN)[0],
+               HWAddr::INFINIBAND_HWADDR_LEN, HTYPE_INFINIBAND);
 
 }
 
@@ -87,7 +88,8 @@ decodeIPoIBHeader(InputBuffer& buf, Pkt4Ptr& pkt) {
     // The size of the single address is always lower then the size of
     // the header that holds this address. Otherwise, it is a programming
     // error that we want to detect in the compilation time.
-    BOOST_STATIC_ASSERT(IPOIB_HEADER_LEN > HWAddr::INFINIBAND_HWADDR_LEN);
+    static_assert(IPOIB_HEADER_LEN > HWAddr::INFINIBAND_HWADDR_LEN,
+                  "IPOIB_HEADER_LEN > HWAddr::INFINIBAND_HWADDR_LEN");
 
     // Remember initial position.
     size_t start_pos = buf.getPosition();

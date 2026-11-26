@@ -22,6 +22,7 @@
 #include <util/fd_event_handler_factory.h>
 #include <util/io/pktinfo_utilities.h>
 #include <util/multi_threading_mgr.h>
+#include <util/str.h>
 
 #include <boost/scoped_ptr.hpp>
 
@@ -60,10 +61,10 @@ IfaceMgr::instancePtr() {
 }
 
 Iface::Iface(const std::string& name, unsigned int ifindex)
-    : name_(name), ifindex_(ifindex), mac_len_(0), bcast_mac_len_(0), hardware_type_(0),
-      flag_loopback_(false), flag_up_(false), flag_running_(false),
-      flag_multicast_(false), flag_broadcast_(false), flags_(0),
-      inactive4_(false), inactive6_(false) {
+    : name_(name), ifindex_(ifindex), mac_len_(0), bcast_mac_len_(0),
+      hardware_type_(0), flag_loopback_(false), flag_up_(false),
+      flag_running_(false), flag_multicast_(false), flag_broadcast_(false),
+      flags_(0), inactive4_(false), inactive6_(false) {
     // Sanity checks.
     if (name.empty()) {
         isc_throw(BadValue, "Interface name must not be empty");
@@ -125,32 +126,12 @@ Iface::getFullName() const {
 
 std::string
 Iface::getPlainMac() const {
-    ostringstream tmp;
-    tmp.fill('0');
-    tmp << hex;
-    for (unsigned i = 0; i < mac_len_; i++) {
-        tmp.width(2);
-        tmp << static_cast<int>(mac_[i]);
-        if (i < mac_len_ - 1) {
-            tmp << ":";
-        }
-    }
-    return (tmp.str());
+    return (str::dumpAsHex(mac_, mac_len_));
 }
 
 std::string
 Iface::getPlainBcastMac() const {
-    ostringstream tmp;
-    tmp.fill('0');
-    tmp << hex;
-    for (int i = 0; i < bcast_mac_len_; i++) {
-        tmp.width(2);
-        tmp << static_cast<int>(bcast_mac_[i]);
-        if (i < bcast_mac_len_-1) {
-            tmp << ":";
-        }
-    }
-    return (tmp.str());
+    return (str::dumpAsHex(bcast_mac_, bcast_mac_len_));
 }
 
 void Iface::setMac(const uint8_t* mac, size_t len) {

@@ -519,13 +519,16 @@ void IfaceMgr::detectIfaces(bool update_only) {
         }
 
         // Does interface have an L2 broadcast address?
-        if ((interface_info->ifi_flags & IFF_BROADCAST) && attribs_table[IFLA_BROADCAST]) {
+        if ((interface_info->ifi_flags & IFF_BROADCAST) &&
+            attribs_table[IFLA_BROADCAST]) {
             iface->setBcastMac(static_cast<const uint8_t*>(RTA_DATA(attribs_table[IFLA_BROADCAST])),
                                RTA_PAYLOAD(attribs_table[IFLA_BROADCAST]));
         } else if (interface_info->ifi_type == HTYPE_INFINIBAND) {
-            iface->setBcastMac(default_ib_bcast_addr, sizeof(default_ib_bcast_addr));
+            iface->setBcastMac(default_ib_bcast_addr,
+                               sizeof(default_ib_bcast_addr));
         } else if (interface_info->ifi_type == HTYPE_ETHER) {
-            iface->setBcastMac(default_ether_bcast_addr, sizeof(default_ether_bcast_addr));
+            iface->setBcastMac(default_ether_bcast_addr,
+                               sizeof(default_ether_bcast_addr));
         }
 
         nl.ipaddrs_get(*iface, addr_info);
