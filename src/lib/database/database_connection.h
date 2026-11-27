@@ -155,7 +155,8 @@ public:
     /// @param timer_name of the timer used for the ReconnectCtl object.
     /// @param id the ID of the manager.
     /// @param startup the startup flag.
-    virtual void makeReconnectCtl(const std::string& timer_name, unsigned int id,
+    virtual void makeReconnectCtl(const std::string& timer_name,
+                                  unsigned int id,
                                   bool startup = false);
 
     /// @brief The reconnect settings.

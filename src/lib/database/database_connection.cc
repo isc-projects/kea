@@ -134,7 +134,8 @@ DatabaseConnection::configuredReadOnly() const {
 }
 
 void
-DatabaseConnection::makeReconnectCtl(const std::string& timer_name, unsigned int id,
+DatabaseConnection::makeReconnectCtl(const std::string& timer_name,
+                                     unsigned int id,
                                      bool startup) {
     string type = "unknown";
     unsigned int retries = 0;
@@ -307,7 +308,7 @@ DbCallback DatabaseConnection::db_failed_callback_ = 0;
 bool DatabaseConnection::retry_ = false;
 IOServicePtr DatabaseConnection::io_service_ = IOServicePtr();
 
-std::atomic<size_t> DatabaseConnection::events_to_handle_;
+std::atomic<size_t> DatabaseConnection::events_to_handle_(0);
 
 bool DatabaseConnection::test_mode_ = false;
 
