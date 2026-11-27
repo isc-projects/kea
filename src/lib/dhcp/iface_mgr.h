@@ -250,12 +250,12 @@ public:
     /// @brief Sets broadcast MAC address of the interface.
     ///
     /// @param mac pointer to bcast MAC address buffer
-    /// @param macLen length of bcast mac address
+    /// @param macLen length of broadcast MAC address
     void setBcastMac(const uint8_t* bcastMac, size_t bcastMacLen);
 
     /// @brief Returns broadcast MAC length.
     ///
-    /// @return length of bcast MAC address
+    /// @return length of broadcast MAC address
     size_t getBcastMacLen() const { return bcast_mac_len_; }
 
     /// @brief Returns pointer to broadcast MAC address.

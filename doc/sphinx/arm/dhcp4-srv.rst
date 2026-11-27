@@ -8511,6 +8511,9 @@ The following standards are currently supported in Kea:
    <https://datatracker.ietf.org/doc/html/rfc4388>`__: The server functionality
    is supported. This requires leasequery hook. See :ref:`hooks-lease-query` for details.
 
+-  *IP over InfiniBand (IPoIB)*, `RFC 4392 <https://datatracker.ietf.org/doc/html/rfc4392>`__:
+   The support is experimental.
+
 -  *Dynamic Host Configuration Protocol (DHCP) Options for the Intel Preboot
    eXecution Environment (PXE)*, `RFC 4578
    <https://datatracker.ietf.org/doc/html/rfc4578>`__: All three options defined
@@ -8631,9 +8634,8 @@ are clearly marked as such.
    LPF being able to handle InfiniBand framing, thus enabling Kea to serve
    these kind of interfaces on Linux. A patch for InfiniBand code was contributed
    by a user who runs Kea on InfiniBand hardware with good results. ISC does not
-   have access to InfiniBand hardware and this is unlikely to change in the future,
-   so we have no way to verify quality of IB support or fix any specific issues
-   ourselves. As such, this feature is considered permanently experimental.
+   have a convenient access to permanently available InfiniBand hardware. As such,
+   this feature is considered permanently experimental.
 
 .. _dhcp4-srv-examples:
 
