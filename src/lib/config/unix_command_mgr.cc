@@ -760,7 +760,8 @@ UnixCommandMgrImpl::doAccept(UnixSocketInfoPtr info) {
         }
 
         // Unless we're stopping the service, start accepting connections again.
-        if (ec.value() != boost::asio::error::operation_aborted) {
+        if ((ec.value() != boost::asio::error::operation_aborted) &&
+            info->acceptor_->isOpen()) {
             doAccept(info);
         }
     });

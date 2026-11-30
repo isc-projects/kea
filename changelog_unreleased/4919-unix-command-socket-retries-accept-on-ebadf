@@ -1,0 +1,5 @@
+[bug]		fdupont
+	Kea servers no longer retry accepting new Unix command
+	sockets when it fails with EBADF (the acceptor is not
+	open).
+	(Gitlab #4919)
