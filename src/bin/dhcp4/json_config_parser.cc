@@ -795,6 +795,10 @@ configureDhcp4Server(Dhcpv4Srv& server, isc::data::ConstElementPtr config_set,
             }
         } else {
 
+            IOServiceMgr::instance().unregisterIOService(DatabaseConnection::getIOService());
+            DatabaseConnection::setIOService(IOServicePtr(new IOService()));
+            IOServiceMgr::instance().registerIOService(DatabaseConnection::getIOService());
+
             // Usually unit tests create managers before calling configureDhcp4Server and
             // do not call ControlledDhcpv4Srv::processConfig.
             // Runtime code path creates the managers after calling configureDhcp4Server
@@ -920,6 +924,7 @@ configureDhcp4Server(Dhcpv4Srv& server, isc::data::ConstElementPtr config_set,
             HooksManager::prepareUnloadLibraries();
             static_cast<void>(HooksManager::unloadLibraries());
             IOServiceMgr::instance().clearIOServices();
+            IOServiceMgr::instance().registerIOService(DatabaseConnection::getIOService());
             const HooksConfig& libraries =
                 CfgMgr::instance().getStagingCfg()->getHooksConfig();
             bool multi_threading_enabled = true;

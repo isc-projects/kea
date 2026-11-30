@@ -346,7 +346,7 @@ MySqlConnection::getVersion(const ParameterMap& parameters,
     MySqlConnection conn(parameters, ac, cb);
 
     if (!timer_name.empty()) {
-        conn.makeReconnectCtl(timer_name, id, true);
+        conn.makeReconnectCtl(timer_name, id);
     }
 
     // Open the database.

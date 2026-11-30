@@ -311,18 +311,18 @@ class RequestCalloutHandleScope {
 public:
 
     /// @brief Constructor.
-    RequestCalloutHandleScope(HttpRequest& r) : r_(r) {
+    RequestCalloutHandleScope(HttpRequestPtr r) : r_(r) {
     }
 
     /// @brief Destructor.
     ~RequestCalloutHandleScope() {
-        r_.resetCalloutHandle();
+        r_->resetCalloutHandle();
     }
 
 private:
 
     /// @brief The connection.
-    HttpRequest& r_;
+    HttpRequestPtr r_;
 };
 
 }

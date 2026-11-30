@@ -365,10 +365,6 @@ ControlledDhcpv6Srv::commandConfigSetHandler(const string&,
             "Illegal operation executing 'config-set' on a different thread than main thread"));
     }
 
-    if (DatabaseConnection::events_to_handle_) {
-        return (isc::config::createAnswer(CONTROL_RESULT_ERROR,
-            "Illegal operation executing 'config-set' while events need handling"));
-    }
     const int status_code = CONTROL_RESULT_ERROR;
     ConstElementPtr dhcp6;
     string message;
@@ -1472,7 +1468,8 @@ ControlledDhcpv6Srv::ControlledDhcpv6Srv(uint16_t server_port /*= DHCP6_SERVER_P
     HttpCommandConfig::SUPPORTED_SERVICE = "dhcp6";
 
     // DatabaseConnection uses IO service to run asynchronous timers.
-    DatabaseConnection::setIOService(getIOService());
+    DatabaseConnection::setIOService(IOServicePtr(new IOService()));
+    IOServiceMgr::instance().registerIOService(DatabaseConnection::getIOService());
 
     // These are the commands always supported by the DHCPv6 server.
     // Please keep the list in alphabetic order.
@@ -1631,6 +1628,7 @@ ControlledDhcpv6Srv::~ControlledDhcpv6Srv() {
         CommandMgr::instance().deregisterCommand("version-get");
 
         // Reset DatabaseConnection IO service.
+        IOServiceMgr::instance().unregisterIOService(DatabaseConnection::getIOService());
         DatabaseConnection::setIOService(IOServicePtr());
     } catch (...) {
         // Don't want to throw exceptions from the destructor. The server

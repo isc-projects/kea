@@ -913,6 +913,10 @@ configureDhcp6Server(Dhcpv6Srv& server, isc::data::ConstElementPtr config_set,
             }
         } else {
 
+            IOServiceMgr::instance().unregisterIOService(DatabaseConnection::getIOService());
+            DatabaseConnection::setIOService(IOServicePtr(new IOService()));
+            IOServiceMgr::instance().registerIOService(DatabaseConnection::getIOService());
+
             // Usually unit tests create managers before calling configureDhcp6Server and
             // do not call ControlledDhcpv6Srv::processConfig.
             // Runtime code path creates the managers after calling configureDhcp6Server
@@ -1038,6 +1042,7 @@ configureDhcp6Server(Dhcpv6Srv& server, isc::data::ConstElementPtr config_set,
             HooksManager::prepareUnloadLibraries();
             static_cast<void>(HooksManager::unloadLibraries());
             IOServiceMgr::instance().clearIOServices();
+            IOServiceMgr::instance().registerIOService(DatabaseConnection::getIOService());
             const HooksConfig& libraries =
                 CfgMgr::instance().getStagingCfg()->getHooksConfig();
             bool multi_threading_enabled = true;

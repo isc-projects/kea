@@ -362,10 +362,6 @@ ControlledDhcpv4Srv::commandConfigSetHandler(const string&,
             "Illegal operation executing 'config-set' on a different thread than main thread"));
     }
 
-    if (DatabaseConnection::events_to_handle_) {
-        return (isc::config::createAnswer(CONTROL_RESULT_ERROR,
-            "Illegal operation executing 'config-set' while events need handling"));
-    }
     const int status_code = CONTROL_RESULT_ERROR;
     ConstElementPtr dhcp4;
     string message;
@@ -1681,7 +1677,8 @@ ControlledDhcpv4Srv::ControlledDhcpv4Srv(uint16_t server_port /*= DHCP4_SERVER_P
     HttpCommandConfig::SUPPORTED_SERVICE = "dhcp4";
 
     // DatabaseConnection uses IO service to run asynchronous timers.
-    DatabaseConnection::setIOService(getIOService());
+    DatabaseConnection::setIOService(IOServicePtr(new IOService()));
+    IOServiceMgr::instance().registerIOService(DatabaseConnection::getIOService());
 
     // These are the commands always supported by the DHCPv4 server.
     // Please keep the list in alphabetic order.
@@ -1844,6 +1841,7 @@ ControlledDhcpv4Srv::~ControlledDhcpv4Srv() {
         CommandMgr::instance().deregisterCommand("version-get");
 
         // Reset DatabaseConnection IO service.
+        IOServiceMgr::instance().unregisterIOService(DatabaseConnection::getIOService());
         DatabaseConnection::setIOService(IOServicePtr());
     } catch (...) {
         // Don't want to throw exceptions from the destructor. The server

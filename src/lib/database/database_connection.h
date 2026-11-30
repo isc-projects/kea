@@ -154,10 +154,8 @@ public:
     ///
     /// @param timer_name of the timer used for the ReconnectCtl object.
     /// @param id the ID of the manager.
-    /// @param startup the startup flag.
     virtual void makeReconnectCtl(const std::string& timer_name,
-                                  unsigned int id,
-                                  bool startup = false);
+                                  unsigned int id);
 
     /// @brief The reconnect settings.
     ///
@@ -271,10 +269,6 @@ public:
     /// another database connection attempt.
     static bool retry_;
 
-    /// @brief The counter for events that need to be handled before a new
-    /// "config-set" or "config-reload" command can be processed.
-    static std::atomic<size_t> events_to_handle_;
-
     /// @brief Throws an exception if the connection is not usable.
     /// @throw DbConnectionUnusable
     void checkUnusable() {
@@ -364,27 +358,6 @@ public:
     ~DbConnectionInitWithRetry() {
         DatabaseConnection::retry_ = false;
     }
-};
-
-/// @brief RAII class to handle events related to DB reconnect retries
-/// on server startup.
-class DBReconnectOnStartupScope {
-public:
-    /// @brief Constructor.
-    DBReconnectOnStartupScope(util::ReconnectCtl& rc) : rc_(rc) {
-    }
-
-    /// @brief Destructor.
-    ~DBReconnectOnStartupScope() {
-        if (rc_.getOnStartup()) {
-            DatabaseConnection::events_to_handle_--;
-            rc_.setOnStartup(false);
-        }
-    }
-
-private:
-    /// @brief The ReconnectCtl.
-    util::ReconnectCtl& rc_;
 };
 
 }  // namespace db

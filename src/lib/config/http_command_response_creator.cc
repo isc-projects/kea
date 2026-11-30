@@ -93,7 +93,7 @@ HttpCommandResponseCreator::createDynamicHttpResponse(HttpRequestPtr request) {
     CfgHttpHeaders headers;
     HttpResponseJsonPtr http_response;
 
-    RequestCalloutHandleScope rchs(*request);
+    RequestCalloutHandleScope rchs(request);
 
     // Check the basic HTTP authentication.
     if (config_) {

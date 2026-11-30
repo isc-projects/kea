@@ -1889,7 +1889,6 @@ PgSqlLeaseMgr::~PgSqlLeaseMgr() {
 bool
 PgSqlLeaseMgr::dbReconnect(ReconnectCtlPtr db_reconnect_ctl) {
     MultiThreadingCriticalSection cs;
-    DBReconnectOnStartupScope dbrcss(*db_reconnect_ctl);
 
     // Invoke application layer connection lost callback.
     if (!DatabaseConnection::invokeDbLostCallback(db_reconnect_ctl)) {
