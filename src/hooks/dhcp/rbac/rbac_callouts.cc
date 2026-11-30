@@ -202,7 +202,7 @@ http_auth(CalloutHandle& handle) {
             } else if (!role_config->response_filters_.empty()) {
                 // Save values in the context for the response callout.
                 handle.setContext("command", command);
-                handle.setContext("role_config", role_config);
+                handle.setContext("role", role);
             }
         } else {
             LOG_INFO(rbac_logger, RBAC_HTTP_AUTH_REJECT)
@@ -291,11 +291,17 @@ http_response(CalloutHandle& handle) {
         return (0);
     }
 
-    // Recover command and role config;
+    // Recover command and role;
     string command;
-    RoleConfigPtr role_config;
+    string role;
     handle.getOptionalContext("command", command);
-    handle.getOptionalContext("role_config", role_config);
+    handle.getOptionalContext("role", role);
+    if (command.empty()) {
+        // There was nothing in the handle context so give up.
+        return (0);
+    }
+    // Expect some statibility in role configuration.
+    RoleConfigPtr role_config = RoleConfig::getConfig(role);
     if (!role_config || (role_config->response_filters_.empty())) {
         return (0);
     }
