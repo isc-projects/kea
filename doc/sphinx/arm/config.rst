@@ -51,7 +51,7 @@ Kea components use extended JSON with additional features allowed:
    comment can span multiple lines.
 
 -  File inclusion: JSON files can include other JSON files by using a
-   statement of the form \<?include "file.json"?\>.
+   statement of the form \<?include "file.inc"?\>.
 
 -  Extra commas: to remove the inconvenience of errors caused by leftover commas
    after making changes to configuration. While parsing, a warning is printed
@@ -310,32 +310,29 @@ To include one file from another, use the following syntax:
          "preferred-lifetime": 3000,
          "rebind-timer": 2000,
          "renew-timer": 1000,
-         <?include "subnets.json"?>
-         "valid-lifetime": 4000
+         "valid-lifetime": 4000,
+         <?include "subnets.inc"?>
       }
    }
 
-where the content of "subnets.json" may be:
+where the content of "subnets.inc" may be:
 
 ::
 
-   {
-   "subnet4": [
+   "subnet6": [
       {
-         "id": 123,
-         "subnet": "192.0.2.0/24"
+         "id": 1,
+         "subnet": "2001:db8:1::/64"
       },
       {
-         "id": 234,
-         "subnet": "192.0.3.0/24"
+         "id": 2,
+         "subnet": "2001:db8:2::/64"
       },
       {
-         "id": 345,
-         "subnet": "10.0.0.0/8"
+         "id": 3,
+         "subnet": "2001:db8:3::/64"
       }
-   ],
-   ...
-   }
+   ]
 
 
 .. put any "JSON Configuration" additions above the following includes
