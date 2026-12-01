@@ -118,6 +118,7 @@ CSVLeaseFile6::next(Lease6Ptr& lease) {
                                prefixlen));
 
         lease->cltt_ = readCltt(row);
+        lease->current_cltt_ = lease->cltt_;
         lease->fqdn_fwd_ = readFqdnFwd(row);
         lease->fqdn_rev_ = readFqdnRev(row);
         lease->hostname_ = readHostname(row);

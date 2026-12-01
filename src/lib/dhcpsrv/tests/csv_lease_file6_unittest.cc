@@ -150,6 +150,7 @@ TEST_F(CSVLeaseFile6Test, parse) {
     EXPECT_EQ("00:01:02:03:04:05:06:0a:0b:0c:0d:0e:0f", lease->duid_->toText());
     EXPECT_EQ(200U, lease->valid_lft_);
     EXPECT_EQ(0, lease->cltt_);
+    EXPECT_EQ(0, lease->current_cltt_);
     EXPECT_EQ(8U, lease->subnet_id_);
     EXPECT_EQ(100U, lease->preferred_lft_);
     EXPECT_EQ(Lease::TYPE_NA, lease->type_);
@@ -183,6 +184,7 @@ TEST_F(CSVLeaseFile6Test, parse) {
     EXPECT_EQ("01:01:01:01:0a:01:02:03:04:05", lease->duid_->toText());
     EXPECT_EQ(300U, lease->valid_lft_);
     EXPECT_EQ(0, lease->cltt_);
+    EXPECT_EQ(0, lease->current_cltt_);
     EXPECT_EQ(6U, lease->subnet_id_);
     EXPECT_EQ(150U, lease->preferred_lft_);
     EXPECT_EQ(Lease::TYPE_NA, lease->type_);
@@ -208,6 +210,7 @@ TEST_F(CSVLeaseFile6Test, parse) {
     EXPECT_EQ("00:01:02:03:04:05:06:0a:0b:0c:0d:0e:0f", lease->duid_->toText());
     EXPECT_EQ(0U, lease->valid_lft_);
     EXPECT_EQ(200, lease->cltt_);
+    EXPECT_EQ(200, lease->current_cltt_);
     EXPECT_EQ(8U, lease->subnet_id_);
     EXPECT_EQ(0U, lease->preferred_lft_);
     EXPECT_EQ(Lease::TYPE_PD, lease->type_);
@@ -378,6 +381,7 @@ TEST_F(CSVLeaseFile6Test, mixedSchemaLoad) {
     EXPECT_EQ("00:01:02:03:04:05:06:0a:0b:0c:0d:0e:01", lease->duid_->toText());
     EXPECT_EQ(200U, lease->valid_lft_);
     EXPECT_EQ(0, lease->cltt_);
+    EXPECT_EQ(0, lease->current_cltt_);
     EXPECT_EQ(8U, lease->subnet_id_);
     EXPECT_EQ(100U, lease->preferred_lft_);
     EXPECT_EQ(Lease::TYPE_NA, lease->type_);
@@ -404,6 +408,7 @@ TEST_F(CSVLeaseFile6Test, mixedSchemaLoad) {
     EXPECT_EQ("00:01:02:03:04:05:06:0a:0b:0c:0d:0e:02", lease->duid_->toText());
     EXPECT_EQ(200U, lease->valid_lft_);
     EXPECT_EQ(0, lease->cltt_);
+    EXPECT_EQ(0, lease->current_cltt_);
     EXPECT_EQ(8U, lease->subnet_id_);
     EXPECT_EQ(100U, lease->preferred_lft_);
     EXPECT_EQ(Lease::TYPE_NA, lease->type_);
@@ -430,6 +435,7 @@ TEST_F(CSVLeaseFile6Test, mixedSchemaLoad) {
     EXPECT_EQ("00:01:02:03:04:05:06:0a:0b:0c:0d:0e:03", lease->duid_->toText());
     EXPECT_EQ(200U, lease->valid_lft_);
     EXPECT_EQ(0, lease->cltt_);
+    EXPECT_EQ(0, lease->current_cltt_);
     EXPECT_EQ(8U, lease->subnet_id_);
     EXPECT_EQ(100U, lease->preferred_lft_);
     EXPECT_EQ(Lease::TYPE_NA, lease->type_);
@@ -455,6 +461,7 @@ TEST_F(CSVLeaseFile6Test, mixedSchemaLoad) {
     EXPECT_EQ("00:01:02:03:04:05:06:0a:0b:0c:0d:0e:03", lease->duid_->toText());
     EXPECT_EQ(200U, lease->valid_lft_);
     EXPECT_EQ(0, lease->cltt_);
+    EXPECT_EQ(0, lease->current_cltt_);
     EXPECT_EQ(8U, lease->subnet_id_);
     EXPECT_EQ(100U, lease->preferred_lft_);
     EXPECT_EQ(Lease::TYPE_NA, lease->type_);
@@ -529,6 +536,7 @@ TEST_F(CSVLeaseFile6Test, downGrade) {
     EXPECT_EQ("00:01:02:03:04:05:06:0a:0b:0c:0d:0e:03", lease->duid_->toText());
     EXPECT_EQ(200U, lease->valid_lft_);
     EXPECT_EQ(0, lease->cltt_);
+    EXPECT_EQ(0, lease->current_cltt_);
     EXPECT_EQ(8U, lease->subnet_id_);
     EXPECT_EQ(100U, lease->preferred_lft_);
     EXPECT_EQ(Lease::TYPE_NA, lease->type_);
@@ -626,6 +634,7 @@ TEST_F(CSVLeaseFile6Test, highLeaseLifetime) {
     // The valid lifetime and the cltt should match with the original lease.
     EXPECT_EQ(lease->valid_lft_, lease_read->valid_lft_);
     EXPECT_EQ(lease->cltt_, lease_read->cltt_);
+    EXPECT_EQ(lease->current_cltt_, lease_read->current_cltt_);
 }
 
 // Verifies that it is possible to write and read a lease with commas

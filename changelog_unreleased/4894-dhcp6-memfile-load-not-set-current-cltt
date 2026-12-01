@@ -1,0 +1,5 @@
+[bug]		fdupont
+	Fixed a bug which made DHCPv6 leases loaded from
+	the memfile backup file not candidate for reuse.
+	Thanks to Dipesh Kayastha for reporting the problem.
+	(Gitlab #4894)
