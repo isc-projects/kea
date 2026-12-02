@@ -8,7 +8,7 @@ The following versions are supported:
 | ------- | ------------------ | -------------------------------------- |
 | 3.3.x   | :white_check_mark: | summer 2027, on release of 3.4.0       |
 | 3.2.x   | :white_check_mark: | summer 2028, on release of 3.6.0       |
-| 3.1.x   | :x:                | June 2026, on release of 3.2.0       |
+| 3.1.x   | :x:                | June 2026, on release of 3.2.0         |
 | 3.0.x   | :white_check_mark: | LTS, summer 2028, on release of 3.6.0  |
 | 2.7.x   | :x:                | June 2025, on release of 3.0.0         |
 | 2.6.x   | :x:                | June 2026, on release of 3.2.0         |
@@ -64,6 +64,10 @@ link above; if verified, we will be happy to credit you in our Release Notes.
 ISC treats the security of its software products very seriously. This
 document discusses the evaluation of a defect's severity and the process
 in detail: https://kb.isc.org/docs/aa-00861
+
+## Threat model
+
+See doc/sphinx/arm/threat-model.rst.
 
 ## Further Reading
 

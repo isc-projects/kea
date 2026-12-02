@@ -1213,6 +1213,7 @@ top_docs = [
     'README.md',
     'SECURITY.md',
     'code_of_conduct.md',
+    'threat-model.md',
     'platforms.rst',
 ]
 install_data(top_docs, install_dir: DATADIR / 'doc/kea')
