@@ -5,8 +5,8 @@ Threat model
 This section explains how to deploy Kea safely and evaluate potential
 vulnerabilities. It evolves with the attack landscape and our understanding.
 
-Security Boundary
------------------
+Trust boundaries
+----------------
 
 Unless stated otherwise below, network data is untrusted and subject to safety
 and correctness checks. No input, even malformed, should crash the server or
@@ -22,6 +22,24 @@ Kea assumes only administrators can access:
 
 Unauthorized access or misuse can cause arbitrary misbehavior and is not a
 basis for CVE assignment or security-sensitive handling.
+
+Broadly speaking, Kea deals with several types of inputs:
+
+- DHCPv4, DHCPv6 packets sent over network by clients are untrusted.
+- Configuration files, command-line arguments and environment variables are
+  trusted.
+- API commands that are expected to be executed by administrators.
+- Lease and other auxiliary files (such as DUID or PID files) that are expected
+  to be under administrator's command and be fully trusted.
+- Databases: SQL databases (MySQL/MariaDB or PostgreSQL). The databases are
+  assumed to be under administrator's control, but they can be corrupted or stale.
+  The database are assumed to have not their schemas altered.
+- Kea can optionally interact with other services: , DNS, RADIUS,
+  Kerberos servers. Those are generally considered trusted and under administrator's
+  control, but database can be corrupted or stale.
+- Communication between DHCP and DHCP-DDNS (D2) daemons is considered trusted.
+- Kea ping-check hook sends ICMP echo requests and receives ICMP replies. These
+  are not trusted.
 
 Following the DHCP philosophy
 -----------------------------
@@ -53,6 +71,11 @@ Not a basis for CVE assignment or security-sensitive handling:
   down and conduct other operations. The security section and common sense dictate
   that this API should not be exposed to general public.
 - Library code reachable only through calls Kea programs do not make
+
+Kea provides a set of hooks. Only issues releated to the hooks provided with
+Kea sources are valid. Issues related to third party hooks should be reported to
+their respective maintainers. It is in general assumed the hooks are trusted.
+Hooks returning bogus or invalid data are not a basis for CVE.
 
 CVSS Scoring Guidelines
 -----------------------
