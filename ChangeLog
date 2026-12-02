@@ -1,6 +1,6 @@
 2589.	[bug]		razvan
-	Fixed a bug which was preventig hook libraries to be properly
-	unloaded and loaded when issuing a 'config-set' or
+	Fixed a bug which was preventing hook libraries to be properly
+	unloaded and loaded when the server receives a 'config-set' or a
 	'config-reload' command.
 	(Gitlab #4916)
 
