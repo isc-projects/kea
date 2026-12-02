@@ -38,6 +38,7 @@ for file in ${files}; do
   json=0
   comment=0
   line_num=0
+  skip_next=0
   echo "processing: $file"
   IFS=
   content=$(tr '\n' '\r' < "${file}" | sed -r 's/,[[:blank:]]*\r[[:blank:]]*\.\.\.//g' | sed -r 's/\\[[:blank:]]*\r[[:blank:]]*//g' | tr '\r' '\n')
@@ -72,6 +73,13 @@ for file in ${files}; do
     elif [ $comment -eq 0 ] && [ $json -eq 1 ] && [ "$(echo "$line" | grep -c "^\s*[A-Za-z=~-]\|^\s*\`")" -eq 1 ]; then
       # if the line is not a comment and the line starts with spaces followed by 'A-Za-z' or followed by "`" and the parser is processing a json structure
       json=0
+      if [ ${skip_next} -eq 1 ]; then
+        skip_next=0
+        echo > "${work_file}"
+      fi
+      if [ ${skip_next} -eq 2 ]; then
+        skip_next=1
+      fi
       if ! jq . "${work_file}" > /dev/null; then
         # if the jq tool returned error
         echo "file $file contains invalid JSON near line $line_num"
@@ -98,6 +106,10 @@ for file in ${files}; do
           # 9. replace '   <DATA>' with '   "placeholder": "value"'
           # 10. replace ' <DATA>' with ' "placeholder"'
           printf '%s' "${line}" | cut -d "#" -f 1 | sed 's/\/\/ .*//g' | sed 's/<?.*?>//g' | sed 's/\[ <\([-A-Za-z0-9 ]*\)> \]/\[ \"<\1>\" \]/g' | sed 's/ <\(.*\)>:/ \"<\1>\":/g' | sed 's/: <\(.*\)>/: \"<\1>\"/g' | sed 's/   \.\.\./   \"placeholder\": \"value\"/g' | sed 's/, \.\.\. / /g' | sed 's/   <\(.*\)>/   \"placeholder\": \"value\"/g' | sed 's/ <\(.*\)>/ \"placeholder\"/g' >> "${work_file}"
+          # skip the next input after <?include.*inc.*?>
+          if [ "$(echo "$line" | grep -c "<?include.*?>")"  -eq 1 ]; then
+            skip_next=2
+          fi
         else
           # if file is .json the following replace in line are done:
           # 1. delete everything after '#'
@@ -110,6 +122,13 @@ for file in ${files}; do
   done
   if [ $comment -eq 0 ] && [ $json -eq 1 ]; then
     # if the file ended but the parser is processing a json structure
+    if [ ${skip_next} -eq 1 ]; then
+        skip_next=0
+        echo > "${work_file}"
+    fi
+    if [ ${skip_next} -eq 2 ]; then
+      skip_next=1
+    fi
     if ! jq . "${work_file}" > /dev/null; then
       # if the jq tool returned error
       echo "file $file contains invalid JSON near line $line_num"

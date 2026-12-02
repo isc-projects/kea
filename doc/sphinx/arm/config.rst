@@ -310,8 +310,8 @@ To include one file from another, use the following syntax:
          "preferred-lifetime": 3000,
          "rebind-timer": 2000,
          "renew-timer": 1000,
-         "valid-lifetime": 4000,
          <?include "subnets.inc"?>
+         "valid-lifetime": 4000
       }
    }
 
@@ -332,7 +332,7 @@ where the content of "subnets.inc" may be:
          "id": 3,
          "subnet": "2001:db8:3::/64"
       }
-   ]
+   ],
 
 
 .. put any "JSON Configuration" additions above the following includes
