@@ -10,6 +10,7 @@
 #include <forensic_log/legal_log_log.h>
 #include <forensic_log/rotating_file.h>
 #include <hooks/hooks_parser.h>
+#include <util/filesystem.h>
 #include <util/multi_threading_mgr.h>
 
 #include <iostream>
@@ -175,8 +176,7 @@ RotatingFile::useExistingFiles(struct tm& time_info) {
     if (!dir) {
         return;
     }
-
-    unique_ptr<DIR, void(*)(DIR*)> defer(dir, [](DIR* d) { closedir(d); });
+    util::file::DirScope ds(dir);
 
     // Set of sorted files by name.
     set<string> files;

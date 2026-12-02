@@ -9,11 +9,13 @@
 
 #include <exceptions/exceptions.h>
 
-#include <dirent.h>
-#include <sys/stat.h>
 #include <string>
+
 #include <boost/noncopyable.hpp>
 #include <boost/shared_ptr.hpp>
+
+#include <dirent.h>
+#include <sys/stat.h>
 
 namespace isc {
 namespace util {
@@ -361,12 +363,20 @@ public:
     }
 
     /// @brief Destructor.
-    DirScope() {
+    ~DirScope() {
         closedir(d_);
     }
 
 private:
-    ///@brief The directory.
+    /// @brief non-copyable to avoid double free
+    /// @{
+    DirScope(DirScope const&) = delete;
+    DirScope(DirScope const&&) = delete;
+    DirScope& operator=(DirScope const&) = delete;
+    DirScope& operator=(DirScope const&&) = delete;
+    /// @}
+
+    /// @brief The directory.
     DIR* d_;
 };
 
