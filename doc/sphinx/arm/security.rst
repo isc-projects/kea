@@ -695,6 +695,8 @@ personnel. It is hard to estimate precisely, but the bus factor for Kea is somew
 2021, there are six core developers and two quality assurance engineers, with many additional casual
 contributors (product manager, support team, IT, etc.). The team is geographically dispersed.
 
+.. include:: threat-model.rst
+
 Miscellaneous
 =============
 
