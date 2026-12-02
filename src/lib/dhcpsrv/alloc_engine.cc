@@ -872,8 +872,22 @@ AllocEngine::allocateBestMatch(ClientContext6& ctx,
 
         bool in_subnet = subnet->getReservationsInSubnet();
 
+        // Check if the resource is busy i.e. can be being allocated
+        // by another thread to another client. Without the lock two threads
+        // can reuse the same expired lease and assign it to two clients.
+        // The lock is held until the end of this iteration.
+        ResourceHandler resource_handler;
+        bool multi_threading = MultiThreadingMgr::instance().getMode();
+        if (multi_threading &&
+            !resource_handler.tryLock(ctx.currentIA().type_, hint)) {
+            // Don't use the hint.
+            continue;
+        }
+
         /// @todo: We support only one hint for now
-        if (search_hint_lease) {
+        // In multi-threading mode the lease is always retrieved after the
+        // lock is acquired: the lease retrieved earlier may be stale.
+        if (search_hint_lease || multi_threading) {
             search_hint_lease = false;
             hint_lease = LeaseMgrFactory::instance().getLease6(ctx.currentIA().type_, hint);
             usable_hint_lease = hint_lease;

@@ -11,11 +11,13 @@
 #include <dhcpsrv/allocator.h>
 #include <dhcpsrv/host_mgr.h>
 #include <dhcpsrv/parsers/client_class_def_parser.h>
+#include <dhcpsrv/resource_handler.h>
 #include <dhcpsrv/testutils/alloc_engine_utils.h>
 #include <dhcpsrv/testutils/test_utils.h>
 #include <eval/eval_context.h>
 #include <stats/stats_mgr.h>
 #include <testutils/gtest_utils.h>
+#include <testutils/multi_threading_utils.h>
 
 #include <string>
 
@@ -942,6 +944,194 @@ TEST_F(AllocEngine6Test, requestReuseExpiredLease6) {
     EXPECT_TRUE(testStatistics("reclaimed-leases", 1));
     EXPECT_TRUE(testStatistics("reclaimed-leases", 0, subnet_->getID()));
     EXPECT_TRUE(testStatistics("reclaimed-leases", 1, other_subnetid));
+}
+
+// This test checks that in multi-threading mode an expired lease is not
+// reused in REQUEST when its address is locked, i.e. is being allocated
+// by another thread to another client.
+TEST_F(AllocEngine6Test, requestReuseExpiredLease6ResourceBusy) {
+    isc::test::MultiThreadingTest mt(true);
+
+    boost::scoped_ptr<AllocEngine> engine;
+    ASSERT_NO_THROW(engine.reset(new AllocEngine(100)));
+    ASSERT_TRUE(engine);
+
+    IOAddress addr("2001:db8:1::15");
+
+    // Let's create an expired lease
+    DuidPtr other_duid = DuidPtr(new DUID(vector<uint8_t>(12, 0xff)));
+    const uint32_t other_iaid = 3568;
+    Lease6Ptr lease(new Lease6(Lease::TYPE_NA, addr, other_duid, other_iaid,
+                               501, 502, subnet_->getID(), HWAddrPtr()));
+    lease->cltt_ = time(0) - 500; // Allocated 500 seconds ago
+    lease->valid_lft_ = 495; // Lease was valid for 495 seconds
+    ASSERT_TRUE(lease->expired());
+    ASSERT_TRUE(LeaseMgrFactory::instance().addLease(lease));
+    Lease6Ptr stored = LeaseMgrFactory::instance().getLease6(Lease::TYPE_NA,
+                                                             addr);
+    ASSERT_TRUE(stored);
+    Lease6 original_lease(*stored);
+
+    {
+        // Lock the address.
+        ResourceHandler resource_handler;
+        ASSERT_TRUE(resource_handler.tryLock(Lease::TYPE_NA, addr));
+
+        // A client comes along, asking specifically for this address.
+        AllocEngine::ClientContext6 ctx(subnet_, duid_, false, false, "",
+                                        false,
+                                        Pkt6Ptr(new Pkt6(DHCPV6_REQUEST, 1234)));
+        ctx.currentIA().iaid_ = iaid_;
+        ctx.currentIA().addHint(addr);
+
+        // Another address from the pool is allocated.
+        EXPECT_NO_THROW(lease = expectOneLease(engine->allocateLeases6(ctx)));
+        ASSERT_TRUE(lease);
+        EXPECT_NE(addr, lease->addr_);
+        EXPECT_TRUE(subnet_->inPool(Lease::TYPE_NA, lease->addr_));
+        EXPECT_TRUE(ctx.currentIA().old_leases_.empty());
+
+        // The expired lease must be left untouched.
+        Lease6Ptr from_mgr = LeaseMgrFactory::instance().getLease6(Lease::TYPE_NA,
+                                                                   addr);
+        ASSERT_TRUE(from_mgr);
+        EXPECT_TRUE(*from_mgr == original_lease);
+        EXPECT_TRUE(testStatistics("reclaimed-leases", 0));
+    }
+
+    // The address is no longer locked so the expired lease can be reused
+    // by another client asking for it.
+    DuidPtr duid2 = DuidPtr(new DUID(vector<uint8_t>(12, 0x22)));
+    AllocEngine::ClientContext6 ctx2(subnet_, duid2, false, false, "", false,
+                                     Pkt6Ptr(new Pkt6(DHCPV6_REQUEST, 1235)));
+    ctx2.currentIA().iaid_ = iaid_;
+    ctx2.currentIA().addHint(addr);
+
+    EXPECT_NO_THROW(lease = expectOneLease(engine->allocateLeases6(ctx2)));
+    ASSERT_TRUE(lease);
+    EXPECT_EQ(addr, lease->addr_);
+    EXPECT_TRUE(*lease->duid_ == *duid2);
+    EXPECT_TRUE(testStatistics("reclaimed-leases", 1));
+
+    // The allocation engine must have released the lock.
+    ResourceHandler resource_handler;
+    EXPECT_TRUE(resource_handler.tryLock(Lease::TYPE_NA, addr));
+}
+
+// This test checks that in multi-threading mode the requested address is
+// not offered in SOLICIT when it is locked, i.e. is being allocated by
+// another thread to another client, and another address is offered instead.
+TEST_F(AllocEngine6Test, solicitReuseExpiredLease6ResourceBusy) {
+    isc::test::MultiThreadingTest mt(true);
+
+    boost::scoped_ptr<AllocEngine> engine;
+    ASSERT_NO_THROW(engine.reset(new AllocEngine(100)));
+    ASSERT_TRUE(engine);
+
+    IOAddress addr("2001:db8:1::15");
+
+    // Let's create an expired lease
+    DuidPtr other_duid = DuidPtr(new DUID(vector<uint8_t>(12, 0xff)));
+    const uint32_t other_iaid = 3568;
+    Lease6Ptr lease(new Lease6(Lease::TYPE_NA, addr, other_duid, other_iaid,
+                               501, 502, subnet_->getID(), HWAddrPtr()));
+    lease->cltt_ = time(0) - 500; // Allocated 500 seconds ago
+    lease->valid_lft_ = 495; // Lease was valid for 495 seconds
+    ASSERT_TRUE(lease->expired());
+    ASSERT_TRUE(LeaseMgrFactory::instance().addLease(lease));
+
+    // Lock the address.
+    ResourceHandler resource_handler;
+    ASSERT_TRUE(resource_handler.tryLock(Lease::TYPE_NA, addr));
+
+    // A client comes along, asking specifically for this address.
+    AllocEngine::ClientContext6 ctx(subnet_, duid_, false, false, "", true,
+                                    Pkt6Ptr(new Pkt6(DHCPV6_SOLICIT, 1234)));
+    ctx.currentIA().iaid_ = iaid_;
+    ctx.currentIA().addHint(addr);
+
+    // Another address from the pool is offered.
+    EXPECT_NO_THROW(lease = expectOneLease(engine->allocateLeases6(ctx)));
+    ASSERT_TRUE(lease);
+    EXPECT_NE(addr, lease->addr_);
+    EXPECT_TRUE(subnet_->inPool(Lease::TYPE_NA, lease->addr_));
+}
+
+// This test checks that in multi-threading mode an expired delegated prefix
+// is not reused in REQUEST when it is locked, i.e. is being allocated by
+// another thread to another client.
+TEST_F(AllocEngine6Test, requestReuseExpiredPrefix6ResourceBusy) {
+    isc::test::MultiThreadingTest mt(true);
+
+    boost::scoped_ptr<AllocEngine> engine;
+    ASSERT_NO_THROW(engine.reset(new AllocEngine(100)));
+    ASSERT_TRUE(engine);
+
+    // The default PD pool is 2001:db8:1:2::/64 delegating /80 prefixes.
+    IOAddress prefix("2001:db8:1:2:1::");
+    const uint8_t prefix_len = 80;
+
+    // Let's create an expired lease
+    DuidPtr other_duid = DuidPtr(new DUID(vector<uint8_t>(12, 0xff)));
+    const uint32_t other_iaid = 3568;
+    Lease6Ptr lease(new Lease6(Lease::TYPE_PD, prefix, other_duid, other_iaid,
+                               501, 502, subnet_->getID(), HWAddrPtr(),
+                               prefix_len));
+    lease->cltt_ = time(0) - 500; // Allocated 500 seconds ago
+    lease->valid_lft_ = 495; // Lease was valid for 495 seconds
+    ASSERT_TRUE(lease->expired());
+    ASSERT_TRUE(LeaseMgrFactory::instance().addLease(lease));
+    Lease6Ptr stored = LeaseMgrFactory::instance().getLease6(Lease::TYPE_PD,
+                                                             prefix);
+    ASSERT_TRUE(stored);
+    Lease6 original_lease(*stored);
+
+    {
+        // Lock the prefix.
+        ResourceHandler resource_handler;
+        ASSERT_TRUE(resource_handler.tryLock(Lease::TYPE_PD, prefix));
+
+        // A client comes along, asking specifically for this prefix.
+        AllocEngine::ClientContext6 ctx(subnet_, duid_, false, false, "",
+                                        false,
+                                        Pkt6Ptr(new Pkt6(DHCPV6_REQUEST, 1234)));
+        ctx.currentIA().iaid_ = iaid_;
+        ctx.currentIA().type_ = Lease::TYPE_PD;
+        ctx.currentIA().addHint(prefix, prefix_len);
+
+        // Another prefix from the pool is allocated.
+        EXPECT_NO_THROW(lease = expectOneLease(engine->allocateLeases6(ctx)));
+        ASSERT_TRUE(lease);
+        EXPECT_NE(prefix, lease->addr_);
+        EXPECT_EQ(prefix_len, lease->prefixlen_);
+        EXPECT_TRUE(ctx.currentIA().old_leases_.empty());
+
+        // The expired lease must be left untouched.
+        Lease6Ptr from_mgr = LeaseMgrFactory::instance().getLease6(Lease::TYPE_PD,
+                                                                   prefix);
+        ASSERT_TRUE(from_mgr);
+        EXPECT_TRUE(*from_mgr == original_lease);
+        EXPECT_TRUE(testStatistics("reclaimed-leases", 0));
+    }
+
+    // The prefix is no longer locked so the expired lease can be reused
+    // by another client asking for it.
+    DuidPtr duid2 = DuidPtr(new DUID(vector<uint8_t>(12, 0x22)));
+    AllocEngine::ClientContext6 ctx2(subnet_, duid2, false, false, "", false,
+                                     Pkt6Ptr(new Pkt6(DHCPV6_REQUEST, 1235)));
+    ctx2.currentIA().iaid_ = iaid_;
+    ctx2.currentIA().type_ = Lease::TYPE_PD;
+    ctx2.currentIA().addHint(prefix, prefix_len);
+
+    EXPECT_NO_THROW(lease = expectOneLease(engine->allocateLeases6(ctx2)));
+    ASSERT_TRUE(lease);
+    EXPECT_EQ(prefix, lease->addr_);
+    EXPECT_TRUE(*lease->duid_ == *duid2);
+    EXPECT_TRUE(testStatistics("reclaimed-leases", 1));
+
+    // The allocation engine must have released the lock.
+    ResourceHandler resource_handler;
+    EXPECT_TRUE(resource_handler.tryLock(Lease::TYPE_PD, prefix));
 }
 
 // This test checks checks an expired registered lease can't be reused in REQUEST.

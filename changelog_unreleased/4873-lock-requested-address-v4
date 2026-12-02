@@ -1,7 +1,7 @@
 [bug]		tittuvarghese
-	Fixed a race in kea-dhcp4 with multi-threading enabled
-	where an expired lease requested by two clients at the same
-	time could be assigned to both. The requested address is now
-	locked while it is being allocated, as is already done for
-	addresses picked from the pool.
+	Fixed a race in kea-dhcp4 and kea-dhcp6 with multi-threading
+	enabled where an expired lease requested by two clients at the
+	same time could be assigned to both. The requested address or
+	prefix is now locked while it is being allocated, as is already
+	done for addresses and prefixes picked from the pool.
 	(Gitlab #4873)

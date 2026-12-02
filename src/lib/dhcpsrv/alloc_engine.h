@@ -904,12 +904,18 @@ private:
     /// @note This function is called by allocateUnreservedLeases6 and it tries
     /// to allocate a lease matching hint prefix length if explicitly required.
     ///
+    /// When multi-threading is enabled, the hint is locked while it is
+    /// being allocated. If another thread holds the lock, i.e. is allocating
+    /// this address or prefix to another client, the hint is not used.
+    ///
     /// @param ctx client context that passes all necessary information. See
     ///        @ref ClientContext6 for details.
     /// @param hint_lease the hint lease that is stored in the database. It is
     ///        updated according to search_hint_lease flag.
     /// @param search_hint_lease flag which indicates if hint_lease should be
     ///        retrieved from the lease storage or if it is already retrieved.
+    ///        In multi-threading mode the hint lease is always retrieved
+    ///        after the hint is locked.
     /// @param hint the hint address that the client provided.
     /// @param hint_prefix_length The hint prefix length that the client
     ///        provided. For NAs this value is always 128. For PDs, 0 means that
