@@ -30,7 +30,7 @@ Broadly speaking, Kea deals with several types of inputs:
   trusted.
 - API commands that are expected to be executed by administrators.
 - Lease and other auxiliary files (such as DUID or PID files) that are expected
-  to be under administrator's command and be fully trusted.
+  to be under administrator's control and be fully trusted.
 - Databases: SQL databases (MySQL/MariaDB or PostgreSQL). The databases are
   assumed to be under administrator's control, but they can be corrupted or stale.
   The databases are assumed to not have their schemas altered.
