@@ -7231,6 +7231,12 @@ configurations, e.g. shared networks. See :ref:`dhcp4-relay-override` for detail
    When the selected subnet is a member of a shared network, the
    whole shared network is selected.
 
+.. note::
+
+   Kea is using a patricia tree since version 3.3.5 to optimize selecting
+   subnets from an address. This algorithm is expected to work particularly
+   well for large configurations with many subnets.
+
 .. _dhcp4-relay-override:
 
 Using a Specific Relay Agent for a Subnet

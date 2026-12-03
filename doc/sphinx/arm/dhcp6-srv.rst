@@ -3025,6 +3025,12 @@ may be configured as follows:
        ...
    }
 
+.. note::
+
+   Kea is using a patricia tree since version 3.3.5 to optimize selecting
+   subnets from an address. This algorithm is expected to work particularly
+   well for large configurations with many subnets.
+
 .. _dhcp6-rapid-commit:
 
 Rapid Commit

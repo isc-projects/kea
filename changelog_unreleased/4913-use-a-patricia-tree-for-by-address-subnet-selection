@@ -1,0 +1,5 @@
+[perf]		fdupont
+	Added a patricia tree to optimized lookup of subnets
+	from an address. This should improve the subnet
+	selection performance when many subnets are configured.
+	(Gitlab #4913)
