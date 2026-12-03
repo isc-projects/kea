@@ -107,7 +107,7 @@ for file in ${files}; do
           # 10. replace ' <DATA>' with ' "placeholder"'
           printf '%s' "${line}" | cut -d "#" -f 1 | sed 's/\/\/ .*//g' | sed 's/<?.*?>//g' | sed 's/\[ <\([-A-Za-z0-9 ]*\)> \]/\[ \"<\1>\" \]/g' | sed 's/ <\(.*\)>:/ \"<\1>\":/g' | sed 's/: <\(.*\)>/: \"<\1>\"/g' | sed 's/   \.\.\./   \"placeholder\": \"value\"/g' | sed 's/, \.\.\. / /g' | sed 's/   <\(.*\)>/   \"placeholder\": \"value\"/g' | sed 's/ <\(.*\)>/ \"placeholder\"/g' >> "${work_file}"
           # skip the next input after <?include.*inc.*?>
-          if [ "$(echo "$line" | grep -c "<?include.*?>")"  -eq 1 ]; then
+          if [ "$(echo "$line" | grep -c "<?include.*inc.*?>")"  -eq 1 ]; then
             skip_next=2
           fi
         else
