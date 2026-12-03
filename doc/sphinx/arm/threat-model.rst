@@ -33,10 +33,10 @@ Broadly speaking, Kea deals with several types of inputs:
   to be under administrator's command and be fully trusted.
 - Databases: SQL databases (MySQL/MariaDB or PostgreSQL). The databases are
   assumed to be under administrator's control, but they can be corrupted or stale.
-  The database are assumed to have not their schemas altered.
-- Kea can optionally interact with other services: , DNS, RADIUS,
+  The databases are assumed to not have their schemas altered.
+- Kea can optionally interact with other services: DNS, RADIUS,
   Kerberos servers. Those are generally considered trusted and under administrator's
-  control, but database can be corrupted or stale.
+  control, but the connection to them can be unavailable or return stale data.
 - Communication between DHCP and DHCP-DDNS (D2) daemons is considered trusted.
 - Kea ping-check hook sends ICMP echo requests and receives ICMP replies. These
   are not trusted.
@@ -44,9 +44,9 @@ Broadly speaking, Kea deals with several types of inputs:
 Following the DHCP philosophy
 -----------------------------
 
-The DHCP protocol is one of the first protocols used when unknown device connect
-to a network. In overwhelming majority of cases, there is no relationship established
-between the client, so the client is untrusted. On the other hand, when the client
+The DHCP protocol is one of the first protocols used when unknown devices connect
+to a network. In the overwhelming majority of cases, there is no relationship established
+between the client and the server, so the client is untrusted. On the other hand, when the client
 decides to join a network, it will trust the server to provide reasonable configuration.
 This is by design of the DHCP protocol. If you consider this a vulnerability, you
 should not use DHCP.
@@ -55,6 +55,15 @@ The DHCP server is a service that provides, among other things, address leases t
 devices that request it. The address space is limited. You can exhaust it by sending
 many requests. This is not a vulnerability. Exhaustion attacks are possible,
 but they must be more sophisticated than just sending many requests.
+
+There is very few mechanisms in the DHCP protocol that can be considered security
+defenses. There is authentication, but it is not mandatory, so few clients support
+it, much less use it. The localization (called subnet selection in Kea terminology)
+is a mechanism that describes the topology of the served network. Clients not located
+within the recognized topology will not be assigned any resources and will be given
+only very generic answers.
+
+The protocol uses broadcast (IPv4) or multicast (IPv6) under certain circumstances.
 
 Unsupported Features
 --------------------
@@ -72,7 +81,7 @@ Not a basis for CVE assignment or security-sensitive handling:
   that this API should not be exposed to general public.
 - Library code reachable only through calls Kea programs do not make
 
-Kea provides a set of hooks. Only issues releated to the hooks provided with
+Kea provides a set of hooks. Only issues related to the hooks provided with
 Kea sources are valid. Issues related to third party hooks should be reported to
 their respective maintainers. It is in general assumed the hooks are trusted.
 Hooks returning bogus or invalid data are not a basis for CVE.
