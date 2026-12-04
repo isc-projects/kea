@@ -271,7 +271,7 @@ public:
 
     /// @brief Validate a D6O_IAPrefix option against a lease and elapsed time.
     ///
-    /// @param opt OptionPtr which should point to a D6O_IAAddr instance.
+    /// @param opt OptionPtr which should point to a D6O_IAPrefix instance.
     /// @param lease lease from which the option should have been created.
     /// @param elapsed number of seconds that have elapsed since the
     /// lease's CLTT.

@@ -496,6 +496,60 @@ public:
         }
     }
 
+    /// @brief Find an expected lease from a list using an IADDR option.
+    ///
+    /// @param opt OptionPtr which should point to a D6O_IAAddr instance.
+    /// @param leases Reference to a lease shared pointer list
+    /// @return If the lease with the IADDR address is found, remove it
+    /// from the list and return it, return null otherwise.
+    Lease6Ptr findLeaseFromIAAddrOption(OptionPtr opt,
+                                        std::list<Lease6Ptr>& leases) {
+        Option6IAAddrPtr iaaddr_opt;
+        iaaddr_opt = boost::dynamic_pointer_cast<Option6IAAddr>(opt);
+        if (!iaaddr_opt) {
+            isc_throw(Unexpected, "bad IAAddrOption");
+        }
+        for (auto it = leases.begin(); it != leases.end(); ++it) {
+            if (!(*it)) {
+                isc_throw(Unexpected, "null lease");
+            }
+            if ((*it)->addr_ != iaaddr_opt->getAddress()) {
+                continue;
+            }
+            Lease6Ptr ret = *it;
+            leases.erase(it);
+            return (ret);
+        }
+        return (Lease6Ptr());
+    }
+
+    /// @brief Find an expected lease from a list using an IAPREFIX option.
+    ///
+    /// @param opt OptionPtr which should point to a D6O_IAPrefix instance.
+    /// @param leases Reference to a lease shared pointer list
+    /// @return If the lease with the IAPREFIX address is found, remove it
+    /// from the list and return it, return null otherwise.
+    Lease6Ptr findLeaseFromIAPrefixOption(OptionPtr opt,
+                                          std::list<Lease6Ptr>& leases) {
+        Option6IAPrefixPtr iaaddr_opt;
+        iaaddr_opt = boost::dynamic_pointer_cast<Option6IAPrefix>(opt);
+        if (!iaaddr_opt) {
+            isc_throw(Unexpected, "bad IAPrefixOption");
+        }
+        for (auto it = leases.begin(); it != leases.end(); ++it) {
+            if (!(*it)) {
+                isc_throw(Unexpected, "null lease");
+            }
+            if ((*it)->addr_ != iaaddr_opt->getAddress()) {
+                continue;
+            }
+            Lease6Ptr ret = *it;
+            leases.erase(it);
+            return (ret);
+        }
+        return (Lease6Ptr());
+    }
+
     /// @brief Test makeClientOption with multiple links.
     void testMakeClientOptionMultipleLinks();
 
@@ -1015,27 +1069,51 @@ BaseLeaseQueryImpl6ProcessTest<TestLeaseMgrType>::testMakeClientOptionSingleLink
 
     // Now let's check the TYPE_NA leases. We should have a four leases
     // (lease1 through lease4).
+    Lease6Ptr lease;
+    list<Lease6Ptr> list;
+    list.push_back(lease1);
+    list.push_back(lease2);
+    list.push_back(lease3);
+    list.push_back(lease4);
     opt_iter = options.find(D6O_IAADDR);
     ASSERT_TRUE(opt_iter != options.end());
-    checkIAAddrOption(opt_iter->second, lease1, 100);
+    lease = findLeaseFromIAAddrOption(opt_iter->second, list);
+    ASSERT_TRUE(lease);
+    checkIAAddrOption(opt_iter->second, lease, 100);
 
     ASSERT_TRUE(++opt_iter != options.end());
-    checkIAAddrOption(opt_iter->second, lease2, 200);
+    lease = findLeaseFromIAAddrOption(opt_iter->second, list);
+    ASSERT_TRUE(lease);
+    checkIAAddrOption(opt_iter->second, lease, 200);
 
     ASSERT_TRUE(++opt_iter != options.end());
-    checkIAAddrOption(opt_iter->second, lease3, 300);
+    lease = findLeaseFromIAAddrOption(opt_iter->second, list);
+    ASSERT_TRUE(lease);
+    checkIAAddrOption(opt_iter->second, lease, 300);
 
     ASSERT_TRUE(++opt_iter != options.end());
-    checkIAAddrOption(opt_iter->second, lease4, 400);
+    lease = findLeaseFromIAAddrOption(opt_iter->second, list);
+    ASSERT_TRUE(lease);
+    checkIAAddrOption(opt_iter->second, lease, 400);
+
+    ASSERT_TRUE(list.empty());
 
     // Now let's check the TYPE_PD leases. We should have two: lease6 then
     // lease5.
+    list.push_back(lease5);
+    list.push_back(lease6);
     opt_iter = options.find(D6O_IAPREFIX);
     ASSERT_TRUE(opt_iter != options.end());
-    checkIAPrefixOption(opt_iter->second, lease5, 500);
+    lease = findLeaseFromIAPrefixOption(opt_iter->second, list);
+    ASSERT_TRUE(lease);
+    checkIAPrefixOption(opt_iter->second, lease, 500);
 
     ASSERT_TRUE(++opt_iter != options.end());
-    checkIAPrefixOption(opt_iter->second, lease6, 600);
+    lease = findLeaseFromIAPrefixOption(opt_iter->second, list);
+    ASSERT_TRUE(lease);
+    checkIAPrefixOption(opt_iter->second, lease, 600);
+
+    ASSERT_TRUE(list.empty());
 }
 
 TEST_F(MemfileLeaseQueryImpl6ProcessTest, makeClientOptionSingleLink) {
