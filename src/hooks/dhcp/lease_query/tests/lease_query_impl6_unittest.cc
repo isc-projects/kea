@@ -23,6 +23,7 @@
 #include <stats/stats_mgr.h>
 #include <testutils/gtest_utils.h>
 
+#include <map>
 #include <queue>
 #include <sstream>
 
@@ -1075,43 +1076,54 @@ BaseLeaseQueryImpl6ProcessTest<TestLeaseMgrType>::testMakeClientOptionSingleLink
     list.push_back(lease2);
     list.push_back(lease3);
     list.push_back(lease4);
-    opt_iter = options.find(D6O_IAADDR);
-    ASSERT_TRUE(opt_iter != options.end());
+    map<IOAddress, uint32_t> elapsed = {
+        { lease1->addr_, 100 },
+        { lease2->addr_, 200 },
+        { lease3->addr_, 300 },
+        { lease4->addr_, 400 },
+        { lease5->addr_, 500 },
+        { lease6->addr_, 600 }
+    };
+    auto opt_range = options.equal_range(D6O_IAADDR);
+    opt_iter = opt_range.first;
+    ASSERT_TRUE(opt_iter != opt_range.second);
     lease = findLeaseFromIAAddrOption(opt_iter->second, list);
     ASSERT_TRUE(lease);
-    checkIAAddrOption(opt_iter->second, lease, 100);
+    checkIAAddrOption(opt_iter->second, lease, elapsed[lease->addr_]);
 
-    ASSERT_TRUE(++opt_iter != options.end());
+    ASSERT_TRUE(++opt_iter != opt_range.second);
     lease = findLeaseFromIAAddrOption(opt_iter->second, list);
     ASSERT_TRUE(lease);
-    checkIAAddrOption(opt_iter->second, lease, 200);
+    checkIAAddrOption(opt_iter->second, lease, elapsed[lease->addr_]);
 
-    ASSERT_TRUE(++opt_iter != options.end());
+    ASSERT_TRUE(++opt_iter != opt_range.second);
     lease = findLeaseFromIAAddrOption(opt_iter->second, list);
     ASSERT_TRUE(lease);
-    checkIAAddrOption(opt_iter->second, lease, 300);
+    checkIAAddrOption(opt_iter->second, lease, elapsed[lease->addr_]);
 
-    ASSERT_TRUE(++opt_iter != options.end());
+    ASSERT_TRUE(++opt_iter != opt_range.second);
     lease = findLeaseFromIAAddrOption(opt_iter->second, list);
     ASSERT_TRUE(lease);
-    checkIAAddrOption(opt_iter->second, lease, 400);
+    checkIAAddrOption(opt_iter->second, lease, elapsed[lease->addr_]);
 
+    ASSERT_TRUE(++opt_iter == opt_range.second);
     ASSERT_TRUE(list.empty());
 
     // Now let's check the TYPE_PD leases. We should have two: lease6 then
     // lease5.
     list.push_back(lease5);
     list.push_back(lease6);
-    opt_iter = options.find(D6O_IAPREFIX);
-    ASSERT_TRUE(opt_iter != options.end());
+    opt_range = options.equal_range(D6O_IAPREFIX);
+    opt_iter = opt_range.first;
+    ASSERT_TRUE(opt_iter != opt_range.second);
     lease = findLeaseFromIAPrefixOption(opt_iter->second, list);
     ASSERT_TRUE(lease);
-    checkIAPrefixOption(opt_iter->second, lease, 500);
+    checkIAPrefixOption(opt_iter->second, lease, elapsed[lease->addr_]);
 
-    ASSERT_TRUE(++opt_iter != options.end());
+    ASSERT_TRUE(++opt_iter != opt_range.second);
     lease = findLeaseFromIAPrefixOption(opt_iter->second, list);
     ASSERT_TRUE(lease);
-    checkIAPrefixOption(opt_iter->second, lease, 600);
+    checkIAPrefixOption(opt_iter->second, lease, elapsed[lease->addr_]);
 
     ASSERT_TRUE(list.empty());
 }
