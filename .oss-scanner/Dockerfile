@@ -2,6 +2,8 @@
 #
 # The source code is from https://github.com/isc-projects/kea
 #
+# For details about oss-scanner, see https://github.com/oss-scanner/oss-scanner
+#
 # This file is retrieved from the Kea repository by oss-scanner. Do not rename or move it.
 # This file can be updated as needed. oss-scanner will pick up the changes automatically
 # during its next run.
