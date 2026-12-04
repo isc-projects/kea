@@ -19,7 +19,8 @@ WORKDIR /src
 # --- example for a CMake project; replace with your build ---
 # Build the project as its maintainers build it, with debug info (-g) and frame pointers. A step that fails fails the
 # build, and primary_contact gets the log.
-RUN meson setup --prefix /src/install /src/build \
+RUN CXXFLAGS="-g -fno-omit-frame-pointer" \
+    meson setup --prefix /src/install /src/build \
  && meson compile -C /src/build \
  && meson install -C /src/build \
  && echo "Build complete, binaries in /src/build" \
