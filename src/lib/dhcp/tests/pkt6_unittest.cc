@@ -116,14 +116,19 @@ public:
     ///
     /// @param parent Packet from which the new packet should be created.
     Pkt6Ptr packAndClone(Pkt6Ptr& parent) {
-        OptionPtr opt1(new Option(Option::V6, 1));
-        OptionPtr opt2(new Option(Option::V6, 2));
-        OptionPtr opt3(new Option(Option::V6, 100));
+        if (!parent->getOption(1)) {
+            OptionPtr opt(new Option(Option::V6, 1));
+            parent->addOption(opt);
+        }
+        if (!parent->getOption(2)) {
+            OptionPtr opt(new Option(Option::V6, 2));
+            parent->addOption(opt);
+        }
         // Let's not use zero-length option type 3 as it is IA_NA
-
-        parent->addOption(opt1);
-        parent->addOption(opt2);
-        parent->addOption(opt3);
+        if (!parent->getOption(100)) {
+            OptionPtr opt(new Option(Option::V6, 100));
+            parent->addOption(opt);
+        }
 
         EXPECT_NO_THROW(parent->pack());
 
