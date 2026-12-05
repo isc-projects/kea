@@ -163,7 +163,6 @@ CfgSubnets6::del(const SubnetID& subnet_id) {
     Subnet6Ptr subnet = *subnet_it;
 
     index.erase(subnet_it);
-
     delFromTree(subnet);
 
     LOG_DEBUG(dhcpsrv_logger, DHCPSRV_DBG_TRACE, DHCPSRV_CFGMGR_DEL_SUBNET6)
@@ -500,6 +499,7 @@ CfgSubnets6::getLinks(const IOAddress& link_addr) const {
             [&] (const Subnet6Tree::NodePtr& node) {
                 if (!node) {
                     // Should not happen so give up.
+                    return;
                 }
                 for (auto it : node->contents_) {
                     links.insert(it.first);
