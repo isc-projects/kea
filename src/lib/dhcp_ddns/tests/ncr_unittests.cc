@@ -381,6 +381,7 @@ public:
     }
 
     std::vector<uint8_t> wire_fqdn_;
+    std::vector<uint8_t> empty_wire_fqdn_;
 };
 
 /// Tests that DHCID is correctly created from a DUID and FQDN. The final format
@@ -472,8 +473,7 @@ TEST_F(DhcidTest, fromClientId) {
     EXPECT_EQ(dhcid_ref, dhcid.toStr());
 
     // Make sure that the empty FQDN is not accepted.
-    std::vector<uint8_t> empty_wire_fqdn;
-    EXPECT_THROW(dhcid.fromClientId(clientid, empty_wire_fqdn),
+    EXPECT_THROW(dhcid.fromClientId(clientid, empty_wire_fqdn_),
                  isc::dhcp_ddns::DhcidRdataComputeError);
 
     // Make sure that the empty client identifier is not accepted.
@@ -545,8 +545,7 @@ TEST_F(DhcidTest, fromHWAddr) {
     EXPECT_EQ(dhcid_ref, dhcid.toStr());
 
     // Make sure that the empty FQDN is not accepted.
-    std::vector<uint8_t> empty_wire_fqdn;
-    EXPECT_THROW(dhcid.fromHWAddr(hwaddr, empty_wire_fqdn),
+    EXPECT_THROW(dhcid.fromHWAddr(hwaddr, empty_wire_fqdn_),
                  isc::dhcp_ddns::DhcidRdataComputeError);
 
     // Make sure that the NULL HW address is not accepted.
@@ -854,31 +853,35 @@ TEST(NameChangeRequestTest, ConflictResolutionModeParsing) {
      " \"dhcid\" : \"010203040A7F8E3D\" , "
      " \"lease-length\" : 1300 ";
 
-    std::string its_check_with_dhcid(base_json + ",\"conflict-resolution-mode\": \"check-with-dhcid\"}");
+    struct Scenario {
+        std::string mode_str_;
+        ConflictResolutionMode exp_mode_;
+    };
+
+    std::list<Scenario> scenarios = {
+        { "check-with-dhcid",           CHECK_WITH_DHCID },
+        { "no-check-with-dhcid",        NO_CHECK_WITH_DHCID },
+        { "check-exists-with-dhcid",    CHECK_EXISTS_WITH_DHCID },
+        { "no-check-without-dhcid",     NO_CHECK_WITHOUT_DHCID },
+        { "dual-stack-mixed-standard",  DUAL_STACK_MIXED_STANDARD },
+        { "dual-stack-mixed-interim",   DUAL_STACK_MIXED_INTERIM },
+        { "",                           CHECK_WITH_DHCID }
+    };
+
     NameChangeRequestPtr ncr;
-    ASSERT_NO_THROW_LOG(ncr = NameChangeRequest::fromJSON(its_check_with_dhcid));
-    ASSERT_TRUE(ncr);
-    EXPECT_EQ(ncr->getConflictResolutionMode(), CHECK_WITH_DHCID);
+    for (auto scenario : scenarios) {
+        ostringstream os;
+        os << base_json;
+        if (!scenario.mode_str_.empty()) {
+            os << ",\"conflict-resolution-mode\": \""
+               << scenario.mode_str_ << "\"";
+        }
 
-    std::string its_no_check_with_dhcid(base_json + ",\"conflict-resolution-mode\": \"no-check-with-dhcid\"}");
-    ASSERT_NO_THROW_LOG(ncr = NameChangeRequest::fromJSON(its_no_check_with_dhcid));
-    ASSERT_TRUE(ncr);
-    EXPECT_EQ(ncr->getConflictResolutionMode(), NO_CHECK_WITH_DHCID);
-
-    std::string its_check_exists_with_dhcid(base_json + ",\"conflict-resolution-mode\": \"check-exists-with-dhcid\"}");
-    ASSERT_NO_THROW_LOG(ncr = NameChangeRequest::fromJSON(its_check_exists_with_dhcid));
-    ASSERT_TRUE(ncr);
-    EXPECT_EQ(ncr->getConflictResolutionMode(), CHECK_EXISTS_WITH_DHCID);
-
-    std::string its_no_check_without_dhcid(base_json + ",\"conflict-resolution-mode\": \"no-check-without-dhcid\"}");
-    ASSERT_NO_THROW_LOG(ncr = NameChangeRequest::fromJSON(its_no_check_without_dhcid));
-    ASSERT_TRUE(ncr);
-    EXPECT_EQ(ncr->getConflictResolutionMode(), NO_CHECK_WITHOUT_DHCID);
-
-    std::string its_missing(base_json + "}");
-    ASSERT_NO_THROW_LOG(ncr = NameChangeRequest::fromJSON(its_missing));
-    ASSERT_TRUE(ncr);
-    EXPECT_EQ(ncr->getConflictResolutionMode(), CHECK_WITH_DHCID);
+        os << "}";
+        ASSERT_NO_THROW_LOG(ncr = NameChangeRequest::fromJSON(os.str()));
+        ASSERT_TRUE(ncr);
+        EXPECT_EQ(ncr->getConflictResolutionMode(), scenario.exp_mode_);
+    }
 }
 
 TEST(NameChangeRequestTest, nestedNCRTest) {
@@ -990,6 +993,107 @@ TEST(NameChangeRequestTest, nestedNCRInvalidTest) {
                      "NameChangeRequest value missing for: change-type");
 }
 
+// The iterim dhcid values in these tests were checked against ISC_DHCP
+// by inserting the following into dhcp/common/tests/dns_unittests.cc:
+//
+// @@ -163,6 +164,24 @@ ATF_TC_BODY(interim_dhcid, tc)
+//   call_get_int_dhcid(3, 0, clid_3, sizeof(clid_3),
+//             int_result_3, 35);
+//
+// +   {
+// +       // first byte includes hw type
+// +       u_int8_t hwaddr[] = {0x01, 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06};
+// +       char *exp_result = "\"002ac2bf4f329df252749ef0ef17ad7af6";
+// +
+// +       call_get_int_dhcid(4, 0, hwaddr, sizeof(hwaddr), exp_result, 35);
+// +   }
+// +   {
+// +       // uses type = 61
+// +       u_int8_t cid[] = { 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06};
+// +       char *exp_result = "\"319aa461e1eca4086f9230aa49c90b0c61";
+// +       call_get_int_dhcid(5, 61, cid, sizeof(cid), exp_result, 35);
+// +   }
+// +   {
+// +       u_int8_t iaid_duid[] = { 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06};
+// +       char *exp_result = "\"023eec44e66da5eda4bc157d5ca4fd1c06";
+// +       call_get_int_dhcid(6, 2, iaid_duid, sizeof(iaid_duid), exp_result, 35);
+// +   }
+// }
+// Verifies that an Interim style DHCID is properly computed from a HW address.
+TEST_F(DhcidTest, fromHWAddrInterim) {
+    D2Dhcid dhcid;
+
+    // Create a buffer holding client id.
+    uint8_t hwaddr_data[] = { 0, 1, 2, 3, 4, 5, 6 };
+    HWAddrPtr hwaddr(new HWAddr(hwaddr_data, sizeof(hwaddr_data),
+                                HTYPE_ETHER));
+    // Create DHCID.
+    ASSERT_NO_THROW(dhcid.fromHWAddr(hwaddr, empty_wire_fqdn_, DHCID_INTERIM));
+
+    // The reference DHCID (represented as string of hexadecimal digits)
+    // has been calculated using one of the online calculators.
+    std::string dhcid_ref = "\"002ac2bf4f329df252749ef0ef17ad7af6";
+
+    // Verify style.
+    EXPECT_EQ(DHCID_INTERIM, dhcid.getStyle());
+
+    // Make sure that the DHCID is as expected.
+    EXPECT_EQ(dhcid_ref, dhcid.toStr());
+
+    // Make sure that the NULL HW address is not accepted.
+    hwaddr.reset();
+    EXPECT_THROW(dhcid.fromHWAddr(hwaddr, empty_wire_fqdn_),
+                 isc::dhcp_ddns::DhcidRdataComputeError);
+}
+
+// Verifies that an Interim style DHCID is properly computed from a V4 CID.
+TEST_F(DhcidTest, fromClientIdInterim) {
+    D2Dhcid dhcid;
+
+    // Create a buffer holding client id..
+    std::vector<uint8_t> client_id = { 0, 1, 2, 3, 4, 5, 6 };
+
+    // Create DHCID.
+    ASSERT_NO_THROW(dhcid.fromClientId(client_id, empty_wire_fqdn_, DHCID_INTERIM));
+
+    // The reference DHCID (represented as string of hexadecimal digits)
+    // has been calculated using one of the online calculators.
+    std::string dhcid_ref = "\"319aa461e1eca4086f9230aa49c90b0c61";
+
+    // Verify style.
+    EXPECT_EQ(DHCID_INTERIM, dhcid.getStyle());
+
+    // Make sure that the DHCID is valid.
+    EXPECT_EQ(dhcid_ref, dhcid.toStr());
+
+    // Make sure that an empty client id is not accepted.
+    client_id.clear();
+    EXPECT_THROW(dhcid.fromClientId(client_id, empty_wire_fqdn_),
+                 isc::dhcp_ddns::DhcidRdataComputeError);
+}
+
+// Verifies that an Interim style DHCID is properly computed from a V6 DUID.
+TEST_F(DhcidTest, fromDUIDInterim) {
+    D2Dhcid dhcid;
+
+    // Create DUID.
+    uint8_t duid_data[] = { 0, 1, 2, 3, 4, 5, 6 };
+    DUID duid(duid_data, sizeof(duid_data));
+
+    // Create DHCID. We use iaid = 0 to avoid btye-order differences in UTs.
+    uint32_t iaid = 0;
+    ASSERT_NO_THROW(dhcid.fromDUID(duid, empty_wire_fqdn_, DHCID_INTERIM, iaid));
+
+    // The reference DHCID (represented as string of hexadecimal digits)
+    // has been calculated using one of the online calculators.
+    std::string dhcid_ref = "\"023eec44e66da5eda4bc157d5ca4fd1c06";
+
+    // Verify style.
+    EXPECT_EQ(DHCID_INTERIM, dhcid.getStyle());
+
+    // Make sure that the DHCID is valid.
+    EXPECT_EQ(dhcid_ref, dhcid.toStr());
+}
 
 } // end of anonymous namespace
 

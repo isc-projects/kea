@@ -64,12 +64,21 @@ enum NameChangeFormat : uint16_t {
   FMT_JSON
 };
 
-// DDNS Conflict resolution modes
+/// @brief DDNS Conflict resolution modes
 enum ConflictResolutionMode : uint16_t {
    CHECK_WITH_DHCID,
    NO_CHECK_WITH_DHCID,
    CHECK_EXISTS_WITH_DHCID,
-   NO_CHECK_WITHOUT_DHCID
+   NO_CHECK_WITHOUT_DHCID,
+   DUAL_STACK_MIXED_STANDARD,
+   DUAL_STACK_MIXED_INTERIM
+};
+
+/// @brief Style of DHCID. Standard is RFC 4701 compliant,
+/// Interim is based on ISC DHCP interim format.
+enum DhcidStyle : uint16_t {
+    DHCID_STANDARD,
+    DHCID_INTERIM
 };
 
 /// @brief Function which converts labels to  NameChangeFormat enum values.
@@ -125,38 +134,53 @@ public:
     /// @param data is a string of hexadecimal digits. The format is simply
     /// a contiguous stream of digits, with no delimiters. For example a string
     /// containing "14A3" converts to a byte array containing:  0x14, 0xA3.
-    ///
+    /// @param style style of DHCID.
     /// @throw NcrMessageError if the input data contains non-digits
     /// or there is an odd number of digits.
-    D2Dhcid(const std::string& data);
+    D2Dhcid(const std::string& data, const DhcidStyle& style = DHCID_STANDARD);
 
     /// @brief Constructor, creates an instance of the @c D2Dhcid from the
     /// HW address.
     ///
     /// @param hwaddr A pointer to the object encapsulating HW address.
     /// @param wire_fqdn A on-wire canonical representation of the FQDN.
+    /// @param style style of DHCID.
+    /// @param iaid - unused, keeps signature the same for template
     D2Dhcid(const isc::dhcp::HWAddrPtr& hwaddr,
-            const std::vector<uint8_t>& wire_fqdn);
+            const std::vector<uint8_t>& wire_fqdn,
+            const DhcidStyle& style,
+            uint32_t iaid);
 
     /// @brief Constructor, creates an instance of the @c D2Dhcid from the
     /// client identifier carried in the Client Identifier option.
     ///
     /// @param clientid_data Holds the raw bytes representing client identifier.
     /// @param wire_fqdn A on-wire canonical representation of the FQDN.
+    /// @param style style of DHCID.
+    /// @param iaid - unused, keeps signature the same for template
     D2Dhcid(const std::vector<uint8_t>& clientid_data,
-            const std::vector<uint8_t>& wire_fqdn);
+            const std::vector<uint8_t>& wire_fqdn,
+            const DhcidStyle& style,
+            uint32_t iaid);
 
     /// @brief Constructor, creates an instance of the @c D2Dhcid from the
     /// @c isc::dhcp::DUID.
     ///
     /// @param duid An object representing DUID.
     /// @param wire_fqdn A on-wire canonical representation of the FQDN.
+    /// @param style style of DHCID.
+    /// @param iaid - used in digest when style is interim, otherwise unused
     D2Dhcid(const isc::dhcp::DUID& duid,
-            const std::vector<uint8_t>& wire_fqdn);
+            const std::vector<uint8_t>& wire_fqdn,
+            const DhcidStyle& style,
+            uint32_t iaid);
 
-    /// @brief Returns the DHCID value as a string of hexadecimal digits.
+    /// @brief Returns the DHCID value as a string
     ///
-    /// @return a string containing a contiguous stream of digits.
+    /// When style is DHCID_STANDARD it returns a of hexadecimal digits,
+    /// when it is DHCID_INTERIM it simply returns contents as is.
+    ///
+    /// @return a string containing the dhcid as a string.
     std::string toStr() const;
 
     /// @brief Sets the DHCID value based on the given string.
@@ -164,17 +188,21 @@ public:
     /// @param data is a string of hexadecimal digits. The format is simply
     /// a contiguous stream of digits, with no delimiters. For example a string
     /// containing "14A3" converts to a byte array containing:  0x14, 0xA3.
+    /// @param style style of DHCID.
     ///
     /// @throw NcrMessageError if the input data contains non-digits
     /// or there is an odd number of digits.
-    void fromStr(const std::string& data);
+    void fromStr(const std::string& data,
+                 const DhcidStyle& style = DHCID_STANDARD);
 
     /// @brief Sets the DHCID value based on the Client Identifier.
     ///
     /// @param clientid_data Holds the raw bytes representing client identifier.
     /// @param wire_fqdn A on-wire canonical representation of the FQDN.
+    /// @param style style of DHCID.
     void fromClientId(const std::vector<uint8_t>& clientid_data,
-                      const std::vector<uint8_t>& wire_fqdn);
+                      const std::vector<uint8_t>& wire_fqdn,
+                      const DhcidStyle& style = DHCID_STANDARD);
 
     /// @brief Sets the DHCID value based on the DUID and FQDN.
     ///
@@ -184,15 +212,21 @@ public:
     ///
     /// @param duid A @c isc::dhcp::DUID object encapsulating DUID.
     /// @param wire_fqdn A on-wire canonical representation of the FQDN.
+    /// @param style style of DHCID.
+    /// @param iaid Interim style uses iaid as part of the digest input.
     void fromDUID(const isc::dhcp::DUID& duid,
-                  const std::vector<uint8_t>& wire_fqdn);
+                  const std::vector<uint8_t>& wire_fqdn,
+                  const DhcidStyle& style = DHCID_STANDARD,
+                  uint32_t iaid = 0);
 
     /// @brief Sets the DHCID value based on the HW address and FQDN.
     ///
     /// @param hwaddr A pointer to the object encapsulating HW address.
     /// @param wire_fqdn A on-wire canonical representation of the FQDN.
+    /// @param style style of DHCID.
     void fromHWAddr(const isc::dhcp::HWAddrPtr& hwaddr,
-                    const std::vector<uint8_t>& wire_fqdn);
+                    const std::vector<uint8_t>& wire_fqdn,
+                    const DhcidStyle& style = DHCID_STANDARD);
 
     /// @brief Returns a reference to the DHCID byte vector.
     ///
@@ -203,17 +237,22 @@ public:
 
     /// @brief Compares two D2Dhcids for equality
     bool operator==(const D2Dhcid& other) const {
-        return (this->bytes_ == other.bytes_);
+        return (style_ == other.style_ && bytes_ == other.bytes_);
     }
 
     /// @brief Compares two D2Dhcids for inequality
     bool operator!=(const D2Dhcid& other) const {
-        return (this->bytes_ != other.bytes_);
+        return (style_ != other.style_ || bytes_ != other.bytes_);
     }
 
     /// @brief Compares two D2Dhcids lexically
     bool operator<(const D2Dhcid& other) const {
-        return (this->bytes_ < other.bytes_);
+        return (style_ < other.style_ || bytes_ < other.bytes_);
+    }
+
+    /// @brief Fetches the DHCID style (DHCID_STANDARD ro DHCID_INTERIM).
+    bool getStyle() const {
+        return (style_);
     }
 
 private:
@@ -229,12 +268,26 @@ private:
     /// e.g. DUID, data carried in the Client Identifier option or client's
     /// HW address.
     /// @param A on-wire canonical representation of the FQDN.
+    /// @param style style of DHCID.
     void createDigest(const uint8_t identifier_type,
                       const std::vector<uint8_t>& identifier_data,
-                      const std::vector<uint8_t>& wire_fqdn);
+                      const std::vector<uint8_t>& wire_fqdn,
+                      const DhcidStyle& style = DHCID_STANDARD,
+                      uint32_t iaid = 0);
+
+    void createDigestStandard(const uint8_t identifier_type,
+                              const std::vector<uint8_t>& identifier_data,
+                              const std::vector<uint8_t>& wire_fqdn);
+
+    void createDigestInterim(const uint8_t identifier_type,
+                             const std::vector<uint8_t>& identifier_data,
+                             const uint32_t iaid);
 
     /// @brief Storage for the DHCID value in unsigned bytes.
     std::vector<uint8_t> bytes_;
+
+    /// @brief The DHCID style (DHCID_STANDARD or DHCID_INTERIM).
+    DhcidStyle style_;
 };
 
 std::ostream&

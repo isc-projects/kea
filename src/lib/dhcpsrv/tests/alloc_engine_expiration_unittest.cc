@@ -2100,7 +2100,7 @@ ExpirationAllocEngine4Test::dnsUpdateGeneratedFromClientId(const Lease4Ptr& leas
                 std::vector<uint8_t> fqdn_wire;
                 OptionDataTypeUtil::writeFqdn(hostname, fqdn_wire, true);
                 D2Dhcid clientid_dhcid(lease->client_id_->getClientId(),
-                                       fqdn_wire);
+                                       fqdn_wire, DHCID_STANDARD, 0);
                 // Return true if they match.
                 return (dhcid == clientid_dhcid);
             }
@@ -2133,7 +2133,7 @@ ExpirationAllocEngine4Test::dnsUpdateGeneratedFromHWAddress(const Lease4Ptr& lea
                 // the NCR.
                 std::vector<uint8_t> fqdn_wire;
                 OptionDataTypeUtil::writeFqdn(hostname, fqdn_wire, true);
-                D2Dhcid hwaddr_dhcid(lease->hwaddr_, fqdn_wire);
+                D2Dhcid hwaddr_dhcid(lease->hwaddr_, fqdn_wire, DHCID_STANDARD, 0);
                 // Return true if they match.
                 return (dhcid == hwaddr_dhcid);
             }

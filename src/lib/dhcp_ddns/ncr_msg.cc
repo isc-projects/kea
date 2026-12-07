@@ -12,6 +12,7 @@
 #include <cryptolink/cryptolink.h>
 #include <cryptolink/crypto_hash.h>
 #include <util/encode/encode.h>
+#include <util/str.h>
 
 #include <boost/algorithm/string/predicate.hpp>
 
@@ -56,6 +57,14 @@ ConflictResolutionMode StringToConflictResolutionMode(const std::string& mode_st
         return (NO_CHECK_WITHOUT_DHCID);
     }
 
+    if (mode_str == "dual-stack-mixed-standard") {
+        return (DUAL_STACK_MIXED_STANDARD);
+    }
+
+    if (mode_str == "dual-stack-mixed-interim") {
+        return (DUAL_STACK_MIXED_INTERIM);
+    }
+
     isc_throw(BadValue, "Invalid ConflictResolutionMode: " << mode_str);
 }
 
@@ -70,6 +79,10 @@ ConflictResolutionModeToString(const ConflictResolutionMode& mode) {
         return ("check-exists-with-dhcid");
     case NO_CHECK_WITHOUT_DHCID:
         return ("no-check-without-dhcid");
+    case DUAL_STACK_MIXED_STANDARD:
+        return ("dual-stack-mixed-standard");
+    case DUAL_STACK_MIXED_INTERIM:
+        return ("dual-stack-mixed-interim");
     default:
         break;
     }
@@ -78,6 +91,35 @@ ConflictResolutionModeToString(const ConflictResolutionMode& mode) {
     stream << "unknown(" << mode << ")";
     return (stream.str());
 }
+
+DhcidStyle StringToDhcidStyle(const std::string& style_str) {
+    if (style_str == "standard") {
+        return (DHCID_STANDARD);
+    }
+
+    if (style_str == "interim") {
+        return (DHCID_INTERIM);
+    }
+
+    isc_throw(BadValue, "Invalid dhcid style: " << style_str);
+}
+
+std::string
+DhcidStyleToString(const DhcidStyle& style) {
+    switch (style) {
+    case DHCID_STANDARD:
+        return ("standard");
+    case DHCID_INTERIM:
+        return ("interim");
+    default:
+        break;
+    }
+
+    std::ostringstream stream;
+    stream << "unknown(" << style << ")";
+    return (stream.str());
+}
+
 
 /********************************* D2Dhcid ************************************/
 
@@ -92,34 +134,49 @@ const uint8_t DHCID_ID_HWADDR   = 0x0;
 const uint8_t DHCID_ID_CLIENTID = 0x1;
 /// DHCID created from DUID.
 const uint8_t DHCID_ID_DUID     = 0x2;
+/// Length of MD5 hash, used for interim style dhcids.
+const size_t MD5_DIGEST_LENGTH = 16U;
 
 }
 
 D2Dhcid::D2Dhcid() {
 }
 
-D2Dhcid::D2Dhcid(const std::string& data) {
-    fromStr(data);
+D2Dhcid::D2Dhcid(const std::string& data, const DhcidStyle& style) {
+    fromStr(data, style);
 }
 
 D2Dhcid::D2Dhcid(const isc::dhcp::HWAddrPtr& hwaddr,
-                 const std::vector<uint8_t>& wire_fqdn) {
-    fromHWAddr(hwaddr, wire_fqdn);
+                 const std::vector<uint8_t>& wire_fqdn,
+                 const DhcidStyle& style,
+                 const uint32_t /* iaid */) {
+    fromHWAddr(hwaddr, wire_fqdn, style);
 }
 
 D2Dhcid::D2Dhcid(const std::vector<uint8_t>& clientid_data,
-                 const std::vector<uint8_t>& wire_fqdn) {
-    fromClientId(clientid_data, wire_fqdn);
+                 const std::vector<uint8_t>& wire_fqdn,
+                 const DhcidStyle& style,
+                 const uint32_t /* iaid */) {
+    fromClientId(clientid_data, wire_fqdn, style);
 }
 
 D2Dhcid::D2Dhcid(const isc::dhcp::DUID& duid,
-                 const std::vector<uint8_t>& wire_fqdn) {
-    fromDUID(duid, wire_fqdn);
+                 const std::vector<uint8_t>& wire_fqdn,
+                 const DhcidStyle& style,
+                 const uint32_t iaid /* = 0 */) {
+    fromDUID(duid, wire_fqdn, style, iaid);
 }
 
 void
-D2Dhcid::fromStr(const std::string& data) {
+D2Dhcid::fromStr(const std::string& data,
+                 const DhcidStyle& style /* = DHCID_STANDARD */) {
     bytes_.clear();
+    style_ = style;
+    if (style == DHCID_INTERIM) {
+        bytes_.assign(data.begin(), data.end());
+        return;
+    }
+
     try {
         isc::util::encode::decodeHex(data, bytes_);
     } catch (const isc::Exception& ex) {
@@ -129,12 +186,17 @@ D2Dhcid::fromStr(const std::string& data) {
 
 std::string
 D2Dhcid::toStr() const {
+    if (style_ == DHCID_INTERIM) {
+        return (std::string(bytes_.begin(), bytes_.end()));
+    }
+
     return (isc::util::encode::encodeHex(bytes_));
 }
 
 void
 D2Dhcid::fromClientId(const std::vector<uint8_t>& clientid_data,
-                      const std::vector<uint8_t>& wire_fqdn) {
+                      const std::vector<uint8_t>& wire_fqdn,
+                      const DhcidStyle& style /* = DHCID_STANDARD */) {
     // IPv4 Client ID containing a DUID looks like this in RFC4361
     //  Type  IAID                DUID
     // +-----+----+----+----+----+----+----+---
@@ -157,15 +219,16 @@ D2Dhcid::fromClientId(const std::vector<uint8_t>& clientid_data,
         std::vector<uint8_t>::const_iterator start = clientid_data.begin() + 5;
         std::vector<uint8_t>::const_iterator end = clientid_data.end();
         std::vector<uint8_t> duid(start, end);
-        createDigest(DHCID_ID_DUID, duid, wire_fqdn);
+        createDigest(DHCID_ID_DUID, duid, wire_fqdn, style);
     } else {
-        createDigest(DHCID_ID_CLIENTID, clientid_data, wire_fqdn);
+        createDigest(DHCID_ID_CLIENTID, clientid_data, wire_fqdn, style);
     }
 }
 
 void
 D2Dhcid::fromHWAddr(const isc::dhcp::HWAddrPtr& hwaddr,
-                    const std::vector<uint8_t>& wire_fqdn) {
+                    const std::vector<uint8_t>& wire_fqdn,
+                    const DhcidStyle& style) {
     if (!hwaddr) {
         isc_throw(isc::dhcp_ddns::DhcidRdataComputeError,
                   "unable to compute DHCID from the HW address, "
@@ -179,20 +242,35 @@ D2Dhcid::fromHWAddr(const isc::dhcp::HWAddrPtr& hwaddr,
     hwaddr_data.push_back(hwaddr->htype_);
     hwaddr_data.insert(hwaddr_data.end(), hwaddr->hwaddr_.begin(),
                        hwaddr->hwaddr_.end());
-    createDigest(DHCID_ID_HWADDR, hwaddr_data, wire_fqdn);
+    createDigest(DHCID_ID_HWADDR, hwaddr_data, wire_fqdn, style, 0);
 }
 
 void
 D2Dhcid::fromDUID(const isc::dhcp::DUID& duid,
-                  const std::vector<uint8_t>& wire_fqdn) {
+                  const std::vector<uint8_t>& wire_fqdn,
+                  const DhcidStyle& style, const uint32_t iaid) {
 
-    createDigest(DHCID_ID_DUID, duid.getDuid(), wire_fqdn);
+    createDigest(DHCID_ID_DUID, duid.getDuid(), wire_fqdn, style, iaid);
 }
 
 void
 D2Dhcid::createDigest(const uint8_t identifier_type,
                       const std::vector<uint8_t>& identifier_data,
-                      const std::vector<uint8_t>& wire_fqdn) {
+                      const std::vector<uint8_t>& wire_fqdn,
+                      const DhcidStyle& style,
+                      const uint32_t iaid) {
+    style_ = style;
+    if (style == DHCID_STANDARD) {
+        createDigestStandard(identifier_type, identifier_data, wire_fqdn);
+    } else {
+        createDigestInterim(identifier_type, identifier_data, iaid);
+    }
+}
+
+void
+D2Dhcid::createDigestStandard(const uint8_t identifier_type,
+                              const std::vector<uint8_t>& identifier_data,
+                              const std::vector<uint8_t>& wire_fqdn) {
     // We get FQDN in the wire format, so we don't know if it is
     // valid. It is caller's responsibility to make sure it is in
     // the valid format. Here we just make sure it is not empty.
@@ -245,6 +323,85 @@ D2Dhcid::createDigest(const uint8_t identifier_type,
     bytes_[2] = 1;
     // Now let's append the digest.
     std::memcpy(&bytes_[3], hash.getData(), hash.getLength());
+}
+
+void
+D2Dhcid::createDigestInterim(const uint8_t identifier_type,
+                             const std::vector<uint8_t>& identifier_data,
+                             const uint32_t iaid) {
+    // It is a responsibility of the classes which encapsulate client
+    // identifiers, e.g. DUID, to validate the client identifier data.
+    // But let's be on the safe side and at least check that it is not
+    // empty.
+    if (identifier_data.empty()) {
+        isc_throw(isc::dhcp_ddns::DhcidRdataComputeError,
+                  "createDigestInterim: identifier cannot be empty");
+    }
+
+	// We put the length into the first byte to turn
+	// this into a dns text string.  Multiple by two
+    // to account for conversion to hex digits.
+    bytes_.resize(1 + 2 + (MD5_DIGEST_LENGTH * 2));
+    bytes_[0] = (2 + (MD5_DIGEST_LENGTH * 2));
+
+    // ID type is in the next two bytes are type as char digits.
+    switch(identifier_type) {
+    case DHCID_ID_HWADDR:
+        bytes_[1] = '0';
+        bytes_[2] = '0';
+        break;
+    case DHCID_ID_CLIENTID:
+        // ISC DHCP interim style used opt code 61 for type, but then
+        // used mod 15 for the last digit, so it converted that to
+        // to '31' instead of '3d'.  We carry this forward to match
+        // existing TXT ids.
+        bytes_[1] = '3';
+        bytes_[2] = '1';
+        break;
+    case DHCID_ID_DUID:
+        bytes_[1] = '0';
+        bytes_[2] = '2';
+        break;
+    }
+
+    isc::util::OutputBuffer hash(0);
+    try {
+        std::vector<uint8_t> data;
+        if (identifier_type == DHCID_ID_DUID) {
+            /// ISC DHCP wrongly included iaid for v6, so we do it too.
+            /// Furthermore, it did not convert the iaid to network-byte
+            /// order first, so big-ending and little-endian hosts will
+            /// generate differcnt TXT DHCIDs for the same iaid + duid.
+            /// For this reason we should recommend that interim only be
+            /// used for V4, unless sites know all updaters are the same
+            /// byte-order or iaid is always zero.
+            const std::size_t offset = data.size();
+            data.resize(offset + sizeof(iaid));
+            std::memcpy(data.data() + offset, &iaid, sizeof(iaid));
+        }
+
+        data.insert(data.end(), identifier_data.begin(), identifier_data.end());
+        cryptolink::digest(&data[0], data.size(), cryptolink::MD5, hash);
+    } catch (const std::exception& ex) {
+        isc_throw(DhcidRdataComputeError,
+                  "error while generating interim DHCID: "
+                  << ex.what());
+    }
+
+    // MD5 hash length should always be 16 bytes.
+    auto hash_bytes = hash.getData();
+    auto hash_length = hash.getLength();
+    if (hash_length != MD5_DIGEST_LENGTH) {
+        isc_throw(DhcidRdataComputeError,
+                  "MD5 hash length " << hash_length << " invalid");
+    }
+
+    size_t idx = 2;
+    for (size_t i = 0; i < hash_length; ++i, ++hash_bytes) {
+        auto tmp = util::str::byteToHex(*hash_bytes);
+        bytes_[++idx] = tmp[0];
+        bytes_[++idx] = tmp[1];
+    }
 }
 
 std::ostream&
@@ -408,9 +565,6 @@ NameChangeRequest::fromJSON(isc::data::ConstElementPtr elements) {
     element = ncr->getElement("ip-address", element_map);
     ncr->setIpAddress(element);
 
-    element = ncr->getElement("dhcid", element_map);
-    ncr->setDhcid(element);
-
     element = ncr->getElement("lease-length", element_map);
     ncr->setLeaseLength(element);
 
@@ -428,6 +582,10 @@ NameChangeRequest::fromJSON(isc::data::ConstElementPtr elements) {
             ncr->setConflictResolutionMode(CHECK_WITH_DHCID);
         }
     }
+
+    // CR mode needs to be set first as this determines style.
+    element = ncr->getElement("dhcid", element_map);
+    ncr->setDhcid(element);
 
     found = element_map.find("next-ncr");
     if (found != element_map.end()) {
@@ -628,7 +786,8 @@ NameChangeRequest::setIpAddress(isc::data::ConstElementPtr element) {
 
 void
 NameChangeRequest::setDhcid(const std::string& value) {
-    dhcid_.fromStr(value);
+    dhcid_.fromStr(value, (conflict_resolution_mode_ == DUAL_STACK_MIXED_INTERIM ?
+                           DHCID_INTERIM : DHCID_STANDARD));
 }
 
 void
@@ -700,9 +859,9 @@ NameChangeRequest::setConflictResolutionMode(isc::data::ConstElementPtr element)
 void
 NameChangeRequest::setReverseZone(isc::data::ConstElementPtr element) {
     setReverseZone(element->stringValue());
-}   
-    
-void              
+}
+
+void
 NameChangeRequest::setReverseZone(const std::string& value) {
     if (value.empty()) {
         reverse_zone_ = "";
@@ -717,7 +876,7 @@ NameChangeRequest::setReverseZone(const std::string& value) {
                   "Invalid reverse zone value: " << value << ", reason: "
                   << ex.what());
     }
-}   
+}
 
 void
 NameChangeRequest::setStatus(const NameChangeStatus value) {

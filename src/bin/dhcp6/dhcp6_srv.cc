@@ -2512,15 +2512,6 @@ Dhcpv6Srv::createNameChangeRequests(const Pkt6Ptr& answer,
                   "client identifier is required when creating a new"
                   " DNS NameChangeRequest");
     }
-    DuidPtr duid = DuidPtr(new DUID(opt_duid->getData()));
-
-    // Get the FQDN in the on-wire format. It will be needed to compute
-    // DHCID.
-    OutputBuffer name_buf(1);
-    opt_fqdn->packDomainName(name_buf);
-    const std::vector<uint8_t>& buf_vec = name_buf.getVector();
-    // Compute DHCID from Client Identifier and FQDN.
-    isc::dhcp_ddns::D2Dhcid dhcid(*duid, buf_vec);
 
     // Iterate over the IAContexts (there should be one per client IA processed).
     // For the first address in each IA_NA, create the appropriate NCR(s).
@@ -2547,6 +2538,7 @@ Dhcpv6Srv::createNameChangeRequests(const Pkt6Ptr& answer,
         bool extended_only = false;
         // If the lease is being reused (i.e. lease caching in effect) skip it.
         IOAddress ia_address = iaaddr->getAddress();
+
         for (auto const& l : ia_ctx.reused_leases_) {
             if (l->addr_ == ia_address) {
                 extended_only = true;
@@ -2566,10 +2558,11 @@ Dhcpv6Srv::createNameChangeRequests(const Pkt6Ptr& answer,
                 // The address is the same so this must be renewal. If we're not
                 // always updating on renew, then we only renew if DNS info has
                 // changed.
+                /// @todo TKM - do we need to consider cr-mode/style differences?
                 bool ddns_changed = ((*(ctx.duid_) != *(l->duid_)) ||
                                      (l->hostname_ != opt_fqdn->getDomainName()) ||
                                      (l->fqdn_fwd_ != do_fwd) || (l->fqdn_rev_ != do_rev) ||
-                                     (l->getDdnsReverseZone() != 
+                                     (l->getDdnsReverseZone() !=
                                       ctx.getDdnsParams()->getReverseZone()));
 
                 if ((l->reuseable_valid_lft_ > 0) ||
@@ -2600,7 +2593,17 @@ Dhcpv6Srv::createNameChangeRequests(const Pkt6Ptr& answer,
         // This is an FQDN included in the response to the client, so it
         // holds a fully qualified domain-name already (not partial).
         // Get the IP address from the lease.
-        auto cr_mode = StringToConflictResolutionMode(ctx.getDdnsParams()->getConflictResolutionMode());
+
+        auto cr_mode = StringToConflictResolutionMode(ctx.getDdnsParams()->
+                                                      getConflictResolutionMode());
+        // Let's create the dhcid. Interim includes the iaid.
+        auto style = (cr_mode == DUAL_STACK_MIXED_INTERIM
+                      ? DHCID_INTERIM : DHCID_STANDARD);
+        DuidPtr duid = DuidPtr(new DUID(opt_duid->getData()));
+        OutputBuffer name_buf(1);
+        opt_fqdn->packDomainName(name_buf);
+        const std::vector<uint8_t>& buf_vec = name_buf.getVector();
+        isc::dhcp_ddns::D2Dhcid dhcid(*duid, buf_vec, style, ia_ctx.iaid_);
         add_ncr.reset(
             new NameChangeRequest(isc::dhcp_ddns::CHG_ADD, do_fwd,
                                   do_rev, opt_fqdn->getDomainName(),

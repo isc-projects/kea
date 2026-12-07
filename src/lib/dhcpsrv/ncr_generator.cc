@@ -36,7 +36,8 @@ template<typename LeasePtrType, typename IdentifierType>
 NameChangeRequestPtr
 generateNCRCommon(const NameChangeType& chg_type, const LeasePtrType& lease,
              const IdentifierType& identifier,
-             const ConstSubnetPtr subnet) {
+             const ConstSubnetPtr subnet,
+             const uint32_t iaid = 0) {
     // Check if there is a need for update.
     if (lease->hostname_.empty() || (!lease->fqdn_fwd_ && !lease->fqdn_rev_)
         || !CfgMgr::instance().getD2ClientMgr().ddnsEnabled()) {
@@ -67,7 +68,10 @@ generateNCRCommon(const NameChangeType& chg_type, const LeasePtrType& lease,
     // Create DHCID
     std::vector<uint8_t> hostname_wire;
     OptionDataTypeUtil::writeFqdn(lease->hostname_, hostname_wire, true);
-    D2Dhcid dhcid = D2Dhcid(identifier, hostname_wire);
+    D2Dhcid dhcid(identifier, hostname_wire,
+                  (conflict_resolution_mode == DUAL_STACK_MIXED_INTERIM
+                   ? DHCID_INTERIM : DHCID_STANDARD),
+                  iaid);
 
     // Calculate the TTL based on lease life time.
     uint32_t ttl = calculateDdnsTtl(lease->valid_lft_,
@@ -100,10 +104,11 @@ generateNCRCommon(const NameChangeType& chg_type, const LeasePtrType& lease,
 template<typename LeasePtrType, typename IdentifierType>
 void queueNCRCommon(const NameChangeType& chg_type, const LeasePtrType& lease,
                     const IdentifierType& identifier, const std::string& label,
-                    const ConstSubnetPtr subnet) {
+                    const ConstSubnetPtr subnet,
+                    const uint32_t iaid = 0) {
 
     try {
-        NameChangeRequestPtr ncr = generateNCRCommon(chg_type, lease, identifier, subnet);
+        NameChangeRequestPtr ncr = generateNCRCommon(chg_type, lease, identifier, subnet, iaid);
         if (!ncr) {
             LOG_DEBUG(dhcpsrv_logger, DHCPSRV_DBG_TRACE_DETAIL, DHCPSRV_QUEUE_NCR_SKIP)
                 .arg(label)
@@ -189,9 +194,9 @@ void queueNCR(const NameChangeType& chg_type, const Lease6Ptr& lease) {
         // If there's no subnet, something hinky is going on so we'll set it true.
         ConstSubnet6Ptr subnet = CfgMgr::instance().getCurrentCfg()
                             ->getCfgSubnets6()->getSubnet(lease->subnet_id_);
-
         queueNCRCommon(chg_type, lease, *(lease->duid_),
-                       Pkt6::makeLabel(lease->duid_, lease->hwaddr_), subnet);
+                       Pkt6::makeLabel(lease->duid_, lease->hwaddr_), subnet,
+                       lease->iaid_);
     }
 }
 
@@ -205,7 +210,8 @@ generateNCR(const NameChangeType& chg_type, const Lease6Ptr& lease) {
         ConstSubnet6Ptr subnet = CfgMgr::instance().getCurrentCfg()
                             ->getCfgSubnets6()->getSubnet(lease->subnet_id_);
         try {
-            ncr = generateNCRCommon(chg_type, lease, *(lease->duid_), subnet);
+            ncr = generateNCRCommon(chg_type, lease, *(lease->duid_), subnet,
+                                    lease->iaid_);
         } catch (const std::exception& ex) {
             LOG_ERROR(dhcpsrv_logger, DHCPSRV_GENERATE_NCR6_FAILED)
                 .arg(Pkt6::makeLabel(lease->duid_, lease->hwaddr_))
