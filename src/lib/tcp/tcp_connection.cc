@@ -271,7 +271,6 @@ TcpConnection::asyncSendResponse(TcpResponsePtr response) {
     doWrite(response);
 }
 
-
 void
 TcpConnection::acceptorCallback(const boost::system::error_code& ec) {
     if (!acceptor_->isOpen()) {

@@ -134,7 +134,7 @@ UnixCommandConfig::validatePath(const std::string socket_path) {
         LOG_WARN(command_logger, COMMAND_UNIX_SOCKET_PATH_SECURITY_WARNING)
                 .arg(ex.what());
         // Skip checking permissions.
-        return(socket_path);
+        return (socket_path);
     }
 
     auto parent_path = socket_path_checker_->getPath();

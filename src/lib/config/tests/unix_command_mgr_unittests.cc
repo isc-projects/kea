@@ -12,6 +12,7 @@
 #include <config/testutils/socket_path.h>
 #include <config/unix_command_mgr.h>
 #include <testutils/gtest_utils.h>
+#include <testutils/unix_control_client.h>
 #include <util/filesystem.h>
 
 #include <string>
@@ -26,6 +27,7 @@ using namespace isc::data;
 using namespace isc::dhcp;
 using namespace isc::util;
 using namespace isc::util::file;
+using namespace isc::dhcp::test;
 using namespace std;
 
 // Test class for Unix Command Manager
@@ -164,14 +166,6 @@ TEST_F(UnixCommandMgrTest, groupWritable) {
     socket_info->set("socket-type", Element::create("unix"));
     socket_info->set("socket-name", Element::create("test_socket"));
 
-    bool const too_long(SocketPath::isTooLong("test_socket"));
-    if (too_long) {
-        // "File name too long"
-        EXPECT_THROW(UnixCommandMgr::instance().openCommandSocket(socket_info), SocketError);
-        EXPECT_EQ(UnixCommandMgr::instance().getControlSocketFD(), -1);
-        return;
-    }
-
     EXPECT_NO_THROW(UnixCommandMgr::instance().openCommandSocket(socket_info));
     EXPECT_GE(UnixCommandMgr::instance().getControlSocketFD(), 0);
 
@@ -180,4 +174,47 @@ TEST_F(UnixCommandMgrTest, groupWritable) {
     EXPECT_TRUE(file::isSocket(socket));
     mode_t perms = file::getPermissions(socket);
     EXPECT_EQ(S_IWGRP, perms & S_IWGRP);
+}
+
+// Verifies that a closed acceptor does not reschedule doAccept callback.
+TEST_F(UnixCommandMgrTest, badFDAsyncAcceptGratiousClose) {
+    setSocketTestPath();
+
+    int pipe_fds[2];
+    ASSERT_EQ(0, ::pipe(pipe_fds));
+
+    boost::asio::posix::stream_descriptor pipe_desc(io_service_->getInternalIOService(), pipe_fds[0]);
+    pipe_desc.async_wait(boost::asio::posix::stream_descriptor::wait_read,
+        [](const boost::system::error_code&) {
+            UnixCommandMgr::instance().getControlSocket()->acceptor_->close();
+        });
+
+    ElementPtr socket_info = Element::createMap();
+    socket_info->set("socket-type", Element::create("unix"));
+    socket_info->set("socket-name", Element::create("test_socket"));
+
+    EXPECT_NO_THROW(UnixCommandMgr::instance().openCommandSocket(socket_info));
+    EXPECT_GE(UnixCommandMgr::instance().getControlSocketFD(), 0);
+
+    // Write to pipe (queues pipe handler)
+    ASSERT_EQ(1U, ::write(pipe_fds[1], "x", 1));
+
+    // Connect first client.
+    UnixControlClient client;
+    client.connectToServer(UnixCommandConfig::getSocketPath() + "/test_socket");
+
+    // Connect second client.
+    UnixControlClient client2;
+    client2.connectToServer(UnixCommandConfig::getSocketPath() + "/test_socket");
+
+    size_t remaining = 0;
+    for (size_t i = 0 ; i < 16; ++i) {
+        remaining = io_service_->pollOne();
+    }
+
+    // Verifies that doAccept() did not re-arm itself after close
+    // which maked isOpen false. (without the fix, this returns 1 indefinitely).
+    EXPECT_EQ(0U, remaining);
+
+    ::close(pipe_fds[1]);
 }

@@ -102,6 +102,13 @@ public:
     /// @return The file descriptor of the specified unix control socket.
     int getControlSocketFD(UnixSocketInfoPtr info = UnixSocketInfoPtr());
 
+    /// @brief Returns the most recent listener unix control socket.
+    ///
+    /// This method should be used only in tests.
+    ///
+    /// @return The socket of the most recent listener unix control socket.
+    UnixSocketInfoPtr getControlSocket();
+
 private:
 
     /// @brief Private constructor.

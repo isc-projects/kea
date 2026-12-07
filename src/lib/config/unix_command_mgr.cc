@@ -570,6 +570,13 @@ public:
     /// @return The file descriptor of the specified unix control socket.
     int getControlSocketFD(UnixSocketInfoPtr info);
 
+    /// @brief Returns the most recent listener unix control socket.
+    ///
+    /// This method should be used only in tests.
+    ///
+    /// @return The socket of the most recent listener unix control socket.
+    UnixSocketInfoPtr getControlSocket();
+
     /// @brief Pointer to the IO service used by the server process for running
     /// asynchronous tasks.
     IOServicePtr io_service_;
@@ -781,6 +788,15 @@ UnixCommandMgrImpl::getControlSocketFD(UnixSocketInfoPtr info) {
     return (-1);
 }
 
+UnixSocketInfoPtr
+UnixCommandMgrImpl::getControlSocket() {
+    // Return the most recent listener or null.
+    if (sockets_.size()) {
+        return (sockets_.begin()->second);
+    }
+    return (UnixSocketInfoPtr());
+}
+
 UnixCommandMgr::UnixCommandMgr() : impl_(new UnixCommandMgrImpl()) {
 }
 
@@ -807,6 +823,11 @@ UnixCommandMgr::closeCommandSockets() {
 int
 UnixCommandMgr::getControlSocketFD(UnixSocketInfoPtr info) {
     return (impl_->getControlSocketFD(info));
+}
+
+UnixSocketInfoPtr
+UnixCommandMgr::getControlSocket() {
+    return (impl_->getControlSocket());
 }
 
 UnixCommandMgr&
