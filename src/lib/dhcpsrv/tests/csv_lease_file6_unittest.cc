@@ -137,7 +137,7 @@ TEST_F(CSVLeaseFile6Test, parse) {
     }
 
     Lease6Ptr lease;
-    // Reading first read should be successful.
+    // Reading first lease should be successful.
     {
     SCOPED_TRACE("First lease valid");
     EXPECT_TRUE(lf.next(lease));

@@ -128,7 +128,7 @@ TEST_F(CSVLeaseFile4Test, parse) {
     }
 
     Lease4Ptr lease;
-    // Reading first read should be successful.
+    // Reading first lease should be successful.
     {
     SCOPED_TRACE("First lease valid");
     EXPECT_TRUE(lf.next(lease));
@@ -142,6 +142,7 @@ TEST_F(CSVLeaseFile4Test, parse) {
     EXPECT_FALSE(lease->client_id_);
     EXPECT_EQ(200U, lease->valid_lft_);
     EXPECT_EQ(0, lease->cltt_);
+    EXPECT_EQ(0, lease->current_cltt_);
     EXPECT_EQ(8U, lease->subnet_id_);
     EXPECT_TRUE(lease->fqdn_fwd_);
     EXPECT_TRUE(lease->fqdn_rev_);
@@ -175,6 +176,7 @@ TEST_F(CSVLeaseFile4Test, parse) {
     EXPECT_EQ("0a:00:01:04", lease->client_id_->toText());
     EXPECT_EQ(100U, lease->valid_lft_);
     EXPECT_EQ(0, lease->cltt_);
+    EXPECT_EQ(0, lease->current_cltt_);
     EXPECT_EQ(7U, lease->subnet_id_);
     EXPECT_FALSE(lease->fqdn_fwd_);
     EXPECT_FALSE(lease->fqdn_rev_);
@@ -196,6 +198,9 @@ TEST_F(CSVLeaseFile4Test, parse) {
     EXPECT_TRUE(lease->hwaddr_->hwaddr_.empty());
     ASSERT_TRUE(lease->client_id_);
     EXPECT_EQ("11:22:33:44:55:66", lease->client_id_->toText());
+    EXPECT_EQ(200U, lease->valid_lft_);
+    EXPECT_EQ(0, lease->cltt_);
+    EXPECT_EQ(0, lease->current_cltt_);
     }
 
     // Fifth lease has no hardware address or client id but is declined
@@ -209,6 +214,9 @@ TEST_F(CSVLeaseFile4Test, parse) {
     ASSERT_TRUE(lease->hwaddr_);
     EXPECT_TRUE(lease->hwaddr_->hwaddr_.empty());
     ASSERT_FALSE(lease->client_id_);
+    EXPECT_EQ(200U, lease->valid_lft_);
+    EXPECT_EQ(0, lease->cltt_);
+    EXPECT_EQ(0, lease->current_cltt_);
     EXPECT_EQ(lease->state_, Lease::STATE_DECLINED);
     }
 
@@ -301,7 +309,7 @@ TEST_F(CSVLeaseFile4Test, mixedSchemaload) {
 
     Lease4Ptr lease;
 
-    // Reading first read should be successful.
+    // Reading first lease should be successful.
     {
     SCOPED_TRACE("First lease valid");
     EXPECT_TRUE(lf.next(lease));
