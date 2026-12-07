@@ -597,8 +597,8 @@ HostCmdsImpl::checkHost4(const ConstHostPtr& host) {
         subnets->getTree()->findPath(bytes,
             [&] (const Subnet4Tree::NodePtr& node) {
                 if (!node) {
-                    // Should not happen so give up.
-                    return;
+                    // Should not happen.
+                    isc_throw(isc::Unexpected, "null node in findPath");
                 }
                 for (auto it : node->contents_) {
                     ConstSubnet4Ptr subnet = it.second;
@@ -674,8 +674,8 @@ HostCmdsImpl::checkHost6(const ConstHostPtr& host) {
         subnets->getTree()->findPath(bytes,
             [&] (const Subnet6Tree::NodePtr& node) {
                 if (!node) {
-                    // Should not happen so give up.
-                    return;
+                    // Should not happen.
+                    isc_throw(isc::Unexpected, "null node in findPath");
                 }
                 for (auto it : node->contents_) {
                     ConstSubnet6Ptr subnet = it.second;

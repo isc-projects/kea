@@ -395,8 +395,8 @@ CfgSubnets6::selectSubnet(const asiolink::IOAddress& address,
         tree_.findPath(bytes,
             [&] (const Subnet6Tree::NodePtr& node) {
                 if (!node) {
-                    // Should not happen so give up.
-                    return;
+                    // Should not happen,
+                    isc_throw(Unexpected, "null node in findPath");
                 }
                 for (auto it : node->contents_) {
                     // As a subnet can't be in two nodes '<' works too here...
@@ -498,8 +498,8 @@ CfgSubnets6::getLinks(const IOAddress& link_addr) const {
         tree_.findPath(link_bytes,
             [&] (const Subnet6Tree::NodePtr& node) {
                 if (!node) {
-                    // Should not happen so give up.
-                    return;
+                    // Should not happen.
+                    isc_throw(Unexpected, "null node in findPath");
                 }
                 for (auto it : node->contents_) {
                     links.insert(it.first);

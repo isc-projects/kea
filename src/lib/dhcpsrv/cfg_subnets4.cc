@@ -565,8 +565,8 @@ CfgSubnets4::selectSubnet(const IOAddress& address,
         tree_.findPath(bytes,
             [&] (const Subnet4Tree::NodePtr& node) {
                 if (!node) {
-                    // Should not happen so give up.
-                    return;
+                    // Should not happen.
+                    isc_throw(Unexpected, "null node in findPath");
                 }
                 for (auto it : node->contents_) {
                     // As a subnet can't be in two nodes '<' works too here...
@@ -603,7 +603,7 @@ CfgSubnets4::getLinks(const IOAddress& link_addr) const {
         tree_.findPath(link_bytes,
             [&] (const Subnet4Tree::NodePtr& node) {
                 if (!node) {
-                    // Should not happen so give up.
+                    isc_throw(Unexpected, "null node in findPath");
                 }
                 for (auto it : node->contents_) {
                     links.insert(it.first);
