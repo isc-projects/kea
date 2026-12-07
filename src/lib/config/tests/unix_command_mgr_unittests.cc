@@ -183,7 +183,8 @@ TEST_F(UnixCommandMgrTest, badFDAsyncAcceptGratiousClose) {
     int pipe_fds[2];
     ASSERT_EQ(0, ::pipe(pipe_fds));
 
-    boost::asio::posix::stream_descriptor pipe_desc(io_service_->getInternalIOService(), pipe_fds[0]);
+    boost::asio::posix::stream_descriptor
+        pipe_desc(io_service_->getInternalIOService(), pipe_fds[0]);
     pipe_desc.async_wait(boost::asio::posix::stream_descriptor::wait_read,
         [](const boost::system::error_code&) {
             UnixCommandMgr::instance().getControlSocket()->acceptor_->close();
