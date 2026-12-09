@@ -32,8 +32,7 @@ RUN CXXFLAGS="-g -fno-omit-frame-pointer" \
     meson setup /src/build \
  && meson compile -C /src/build \
  && meson install -C /src/build \
- && echo "Build complete, binaries in /src/build, installed in /src/install" \
- && ls -la /src/install/sbin
+ && echo "Build complete, binaries in /src/build, installed in /usr/local"
 
 # There are no cheap or quick tests in Kea. We have thousands of googletest based tests that takes a long
 # time to compile and run. Instead, here we just make sure each daemon and tool can be run and report its version.
