@@ -25,11 +25,10 @@ class FakeReceiverPerfSocket: public BasePerfSocket {
 public:
     /// \brief Default constructor for FakeReceiverPerfSocket.
     FakeReceiverPerfSocket() :
-        iface_(boost::make_shared<Iface>("fake", 0)),
         sent_cnt_(0),
-        recv_cnt_(0) {};
-
-    IfacePtr iface_;  ///< Local fake interface.
+        recv_cnt_(0) {
+        iface_ = boost::make_shared<Iface>("fake", 0);
+    }
 
     int sent_cnt_;  ///< Counter of sent packets
     int recv_cnt_;  ///< Counter of received packets.
@@ -66,9 +65,6 @@ public:
         pkt->updateTimestamp();
         return true;
     };
-
-    /// \brief Override getting interface.
-    virtual IfacePtr getIface() override { return iface_; }
 
     void reset() {
         sent_cnt_ = 0;

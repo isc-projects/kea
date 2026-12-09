@@ -1689,7 +1689,7 @@ IfaceMgr::receive6Direct(uint32_t timeout_sec, uint32_t timeout_usec /* = 0 */ )
         }
     }
 
-    if (!candidate) {
+    if (!candidate || !recv_if) {
         if (!found) {
             LOG_WARN(dhcp_logger, DHCP_RECEIVE6_UNKNOWN);
         }
@@ -1707,7 +1707,7 @@ IfaceMgr::receive6Direct(uint32_t timeout_sec, uint32_t timeout_usec /* = 0 */ )
     }
 
     // Assuming that packet filter is not null, because its modifier checks it.
-    return (packet_filter6_->receive(*candidate));
+    return (packet_filter6_->receive(*recv_if, *candidate));
 }
 
 Pkt6Ptr
@@ -1994,7 +1994,7 @@ IfaceMgr::scanReceiveDHCP6Packets() {
                     if (receiver_fd_event_handler_->hasError(sit->sockfd_)) {
                         handleIfaceSocketError(*iit, *sit);
                     }
-                    receiveDHCP6Packet(*sit);
+                    receiveDHCP6Packet(**iit, *sit);
                     // Can take time so check one more time the watch socket.
                     if (dhcp_receiver_->shouldTerminate()) {
                         isc_throw(ReceiveTerminate, "receiveDHCP6Packet");
@@ -2135,7 +2135,7 @@ IfaceMgr::receiveDHCP4Packet(Iface& iface, const SocketInfo& socket_info) {
 }
 
 void
-IfaceMgr::receiveDHCP6Packet(const SocketInfo& socket_info) {
+IfaceMgr::receiveDHCP6Packet(Iface& iface, const SocketInfo& socket_info) {
     int len;
 
     int result = ioctl(socket_info.sockfd_, FIONREAD, &len);
@@ -2153,7 +2153,7 @@ IfaceMgr::receiveDHCP6Packet(const SocketInfo& socket_info) {
     Pkt6Ptr pkt;
 
     try {
-        pkt = packet_filter6_->receive(socket_info);
+        pkt = packet_filter6_->receive(iface, socket_info);
     } catch (const std::exception& ex) {
         std::lock_guard<std::mutex> lk(receiver_mutex_);
         dhcp_receiver_->setError(ex.what());

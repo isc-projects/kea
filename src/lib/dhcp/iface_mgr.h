@@ -1799,8 +1799,9 @@ private:
     /// marks the "receive" watch socket ready. If an error occurs during
     /// the read, the "error" watch socket is marked ready.
     ///
+    /// @param iface interface
     /// @param socket_info structure holding socket information
-    void receiveDHCP6Packet(const SocketInfo& socket_info);
+    void receiveDHCP6Packet(Iface& iface, const SocketInfo& socket_info);
 
     /// @brief Deletes external socket with the callbacks_mutex_ taken
     ///

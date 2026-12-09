@@ -143,10 +143,11 @@ public:
 
     /// @brief Simulate reception of the DHCPv6 message.
     ///
+    /// @param iface An interface to be used to receive DHCPv6 message.
     /// @param socket_info A structure holding socket information.
     ///
     /// @return Always a NULL object.
-    virtual Pkt6Ptr receive(const SocketInfo& socket_info);
+    virtual Pkt6Ptr receive(Iface& iface, const SocketInfo& socket_info);
 
     /// @brief Simulate sending a DHCPv6 message.
     ///

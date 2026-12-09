@@ -62,12 +62,13 @@ public:
     /// (in6addr_any) address this function will drop this message if it has
     /// been sent to an address other than multicast or link-local.
     ///
+    /// @param iface interface
     /// @param socket_info A structure holding socket information.
     ///
     /// @return A pointer to received message.
     /// @throw isc::dhcp::SocketReadError if error occurred during packet
     /// reception.
-    virtual Pkt6Ptr receive(const SocketInfo& socket_info);
+    virtual Pkt6Ptr receive(Iface& iface, const SocketInfo& socket_info);
 
     /// @brief Sends DHCPv6 message through a specified interface and socket.
     ///

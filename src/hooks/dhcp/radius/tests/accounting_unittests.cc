@@ -580,7 +580,8 @@ AccountingTest::server(bool unknown_attr) {
 
     // Set the timer for timeout.
     IntervalTimer timer(service);
-    bool timeout = false;
+    atomic<bool> timeout;
+    timeout = false;
     auto timeout_handler = [this, &timeout]() {
         timeout = true;
         if (!timeout_expected_) {

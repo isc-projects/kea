@@ -42,7 +42,7 @@ PktFilter6TestStub::openSocket(Iface&,
 }
 
 Pkt6Ptr
-PktFilter6TestStub::receive(const SocketInfo&) {
+PktFilter6TestStub::receive(Iface&, const SocketInfo&) {
     return Pkt6Ptr();
 }
 

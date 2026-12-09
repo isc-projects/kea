@@ -219,7 +219,7 @@ PktFilter6Stub::openSocket(Iface& iface, const isc::asiolink::IOAddress& addr,
 }
 
 Pkt6Ptr
-PktFilter6Stub::receive(const SocketInfo&) {
+PktFilter6Stub::receive(Iface&, const SocketInfo&) {
     return Pkt6Ptr();
 }
 

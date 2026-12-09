@@ -196,7 +196,7 @@ public:
     /// @param sock_info A descriptor of the primary and fallback sockets.
     ///
     /// @return the same packet used by @ref send (if any).
-    virtual Pkt6Ptr receive(const SocketInfo& sock_info);
+    virtual Pkt6Ptr receive(Iface& iface, const SocketInfo& sock_info);
 
     /// @brief Simulates sending a DHCPv6 message.
     ///

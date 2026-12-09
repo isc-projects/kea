@@ -39,14 +39,13 @@ public:
     /// \brief Default constructor for FakeAvalancheScenPerfSocket.
     FakeAvalancheScenPerfSocket(CommandOptions &opt) :
         opt_(opt),
-        iface_(boost::make_shared<Iface>("fake", 0)),
         sent_cnt_(0),
         recv_cnt_(0),
-        initial_drops_cnt_(0) {};
+        initial_drops_cnt_(0) {
+        iface_ = boost::make_shared<Iface>("fake", 0);
+    }
 
     CommandOptions &opt_;
-
-    IfacePtr iface_;  ///< Local fake interface.
 
     int sent_cnt_;  ///< Counter of sent packets.
     int recv_cnt_;  ///< Counter of received packets.
@@ -160,9 +159,6 @@ public:
         return true;
     };
 
-    /// \brief Override getting interface.
-    virtual IfacePtr getIface() override { return iface_; }
-
     void reset() {
         sent_cnt_ = 0;
         recv_cnt_ = 0;
@@ -180,8 +176,8 @@ public:
 
     FakeAvalancheScenPerfSocket fake_sock_;
 
-    NakedAvalancheScen(CommandOptions &opt) : AvalancheScen(opt, fake_sock_), fake_sock_(opt) {};
-
+    NakedAvalancheScen(CommandOptions &opt) : AvalancheScen(opt, fake_sock_), fake_sock_(opt) {
+    }
 };
 
 

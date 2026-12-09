@@ -38,15 +38,12 @@ using namespace isc::perfdhcp;
 /// \brief FakePerfSocket class that mocks PerfSocket.
 ///
 /// It stubs send and receive operations and collects statistics.
-class FakeTestControlPerfSocket: public BasePerfSocket {
+class FakeTestControlPerfSocket : public BasePerfSocket {
 public:
     /// \brief Default constructor for FakePerfSocket.
-    FakeTestControlPerfSocket() :
-        iface_(boost::make_shared<Iface>("fake", 0)),
-        sent_cnt_(0),
-        recv_cnt_(0) {};
-
-    IfacePtr iface_;  ///< Local fake interface.
+    FakeTestControlPerfSocket() : sent_cnt_(0), recv_cnt_(0) {
+        iface_ = boost::make_shared<Iface>("fake", 0);
+    }
 
     size_t sent_cnt_;  ///< Counter of sent packets
     size_t recv_cnt_;  ///< Counter of received packets.
@@ -83,9 +80,6 @@ public:
         return true;
     };
 
-    /// \brief Override getting interface.
-    virtual IfacePtr getIface() override { return iface_; }
-
     void reset() {
         sent_cnt_ = 0;
         recv_cnt_ = 0;
@@ -94,7 +88,6 @@ public:
     std::vector<dhcp::Pkt4Ptr> sent_pkts4_; /// output v4 packets are stored here
     std::vector<dhcp::Pkt6Ptr> sent_pkts6_; /// output v6 packets are stored here
 };
-
 
 /// \brief Test Control class with protected members made public.
 ///
@@ -1447,7 +1440,7 @@ TEST_F(TestControlTest, Packet4) {
     tc.setDefaults4(pkt4);
     // Validate that packet has been setup correctly.
     EXPECT_EQ(tc.fake_sock_.iface_->getName(), pkt4->getIface());
-    EXPECT_EQ(tc.fake_sock_.ifindex_, static_cast<unsigned>(pkt4->getIndex()));
+    EXPECT_EQ(tc.socket_.iface_->getIndex(), static_cast<unsigned>(pkt4->getIndex()));
     EXPECT_EQ(DHCP4_CLIENT_PORT, pkt4->getLocalPort());
     EXPECT_EQ(DHCP4_SERVER_PORT, pkt4->getRemotePort());
     EXPECT_EQ(1U, pkt4->getHops());
@@ -1467,7 +1460,7 @@ TEST_F(TestControlTest, Packet6) {
     tc.setDefaults6(pkt6);
     // Validate if parameters have been set correctly.
     EXPECT_EQ(tc.fake_sock_.iface_->getName(), pkt6->getIface());
-    EXPECT_EQ(tc.socket_.ifindex_, static_cast<unsigned>(pkt6->getIndex()));
+    EXPECT_EQ(tc.socket_.iface_->getIndex(), static_cast<unsigned>(pkt6->getIndex()));
     EXPECT_EQ(DHCP6_CLIENT_PORT, pkt6->getLocalPort());
     EXPECT_EQ(DHCP6_SERVER_PORT, pkt6->getRemotePort());
     EXPECT_EQ(tc.socket_.addr_, pkt6->getLocalAddr());
@@ -1486,7 +1479,7 @@ TEST_F(TestControlTest, Packet6Relayed) {
     tc.setDefaults6(pkt6);
     // Validate if parameters have been set correctly.
     EXPECT_EQ(tc.fake_sock_.iface_->getName(), pkt6->getIface());
-    EXPECT_EQ(tc.socket_.ifindex_, static_cast<unsigned>(pkt6->getIndex()));
+    EXPECT_EQ(tc.socket_.iface_->getIndex(), static_cast<unsigned>(pkt6->getIndex()));
     EXPECT_EQ(DHCP6_CLIENT_PORT, pkt6->getLocalPort());
     EXPECT_EQ(DHCP6_SERVER_PORT, pkt6->getRemotePort());
     EXPECT_EQ(tc.socket_.addr_, pkt6->getLocalAddr());
@@ -1509,7 +1502,7 @@ TEST_F(TestControlTest, Packet6RelayedWithRelayOpts) {
     tc.setDefaults6(pkt6);
     // Validate if parameters have been set correctly.
     EXPECT_EQ(tc.fake_sock_.iface_->getName(), pkt6->getIface());
-    EXPECT_EQ(tc.socket_.ifindex_, static_cast<unsigned>(pkt6->getIndex()));
+    EXPECT_EQ(tc.socket_.iface_->getIndex(), static_cast<unsigned>(pkt6->getIndex()));
     EXPECT_EQ(DHCP6_CLIENT_PORT, pkt6->getLocalPort());
     EXPECT_EQ(DHCP6_SERVER_PORT, pkt6->getRemotePort());
     EXPECT_EQ(tc.socket_.addr_, pkt6->getLocalAddr());

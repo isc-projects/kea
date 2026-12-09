@@ -95,11 +95,13 @@ public:
     ///
     /// This function receives a single DHCPv6 message through using a socket
     /// open on a specified interface.
-    ///
+    //
+    /// @param iface interface
     /// @param socket_info A structure holding socket information.
     ///
     /// @return A pointer to received message.
-    virtual Pkt6Ptr receive(const SocketInfo& socket_info) = 0;
+    virtual Pkt6Ptr receive(Iface& iface,
+                            const SocketInfo& socket_info) = 0;
 
     /// @brief Sends DHCPv6 message through a specified interface and socket.
     ///

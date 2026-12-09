@@ -129,7 +129,7 @@ PktFilter6IfaceSocketTest::openSocket(Iface& iface,
 }
 
 Pkt6Ptr
-PktFilter6IfaceSocketTest::receive(const SocketInfo& s) {
+PktFilter6IfaceSocketTest::receive(Iface& /* iface */, const SocketInfo& s) {
     return (boost::dynamic_pointer_cast<Pkt6>(PktFilterIfaceSocketTest::receiveCommon(s)));
 }
 

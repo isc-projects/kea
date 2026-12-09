@@ -129,7 +129,7 @@ TEST_F(PktFilterInet6Test, receive) {
     sendMessage();
 
     // Receive the packet.
-    Pkt6Ptr rcvd_pkt = pkt_filter.receive(sock_info_);
+    Pkt6Ptr rcvd_pkt = pkt_filter.receive(iface, sock_info_);
     // Check that the packet has been correctly received.
     ASSERT_TRUE(rcvd_pkt);
 

@@ -1809,7 +1809,7 @@ TestControl::setDefaults4(const Pkt4Ptr& pkt) {
     }
     pkt->setIface(iface->getName());
     // Interface index.
-    pkt->setIndex(socket_.ifindex_);
+    pkt->setIndex(socket_.iface_->getIndex());
     // Local client's port (68)
     pkt->setLocalPort(DHCP4_CLIENT_PORT);
     // Server's port (67)
@@ -1842,7 +1842,7 @@ TestControl::setDefaults6(const Pkt6Ptr& pkt) {
     }
     pkt->setIface(iface->getName());
     // Interface index.
-    pkt->setIndex(socket_.ifindex_);
+    pkt->setIndex(socket_.iface_->getIndex());
     // Local client's port (547)
     pkt->setLocalPort(DHCP6_CLIENT_PORT);
     // Server's port (548)

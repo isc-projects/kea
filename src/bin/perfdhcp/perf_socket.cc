@@ -25,7 +25,6 @@ PerfSocket::PerfSocket(CommandOptions& options) {
     initSocketData();
 }
 
-
 int
 PerfSocket::openSocket(CommandOptions& options) const {
     std::string localname = options.getLocalName();
@@ -126,9 +125,8 @@ PerfSocket::openSocket(CommandOptions& options) const {
 }
 
 PerfSocket::~PerfSocket() {
-    IfacePtr iface = IfaceMgr::instance().getIface(ifindex_);
-    if (iface) {
-        iface->delSocket(sockfd_);
+    if (iface_) {
+        iface_->delSocket(sockfd_);
     }
 }
 
@@ -137,7 +135,7 @@ PerfSocket::initSocketData() {
     for (auto const& iface : IfaceMgr::instance().getIfaces()) {
         for (auto const& s : iface->getSockets()) {
             if (s.sockfd_ == sockfd_) {
-                ifindex_ = iface->getIndex();
+                iface_ = iface;
                 addr_ = s.addr_;
                 return;
             }
@@ -184,11 +182,6 @@ PerfSocket::send(const Pkt4Ptr& pkt) {
 bool
 PerfSocket::send(const Pkt6Ptr& pkt) {
     return IfaceMgr::instance().send(pkt);
-}
-
-IfacePtr
-PerfSocket::getIface() {
-    return (IfaceMgr::instance().getIface(ifindex_));
 }
 
 }

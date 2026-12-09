@@ -167,7 +167,7 @@ PktFilterInet6::openSocket(Iface& iface,
 }
 
 Pkt6Ptr
-PktFilterInet6::receive(const SocketInfo& socket_info) {
+PktFilterInet6::receive(Iface& iface, const SocketInfo& socket_info) {
     // Now we have a socket, let's get some data from it!
     uint8_t buf[IfaceMgr::RCVBUFSIZE];
     uint8_t control_buf[CONTROL_BUF_LEN];
@@ -284,16 +284,9 @@ PktFilterInet6::receive(const SocketInfo& socket_info) {
     pkt->setRemotePort(ntohs(from.sin6_port));
     pkt->setIndex(ifindex);
 
-    IfacePtr received = IfaceMgr::instance().getIface(pkt->getIndex());
-    if (received) {
-        pkt->setIface(received->getName());
-    } else {
-        isc_throw(SocketReadError, "received packet over unknown interface"
-                  << "(ifindex=" << pkt->getIndex() << ")");
-    }
+    pkt->setIface(iface.getName());
 
     return (pkt);
-
 }
 
 int

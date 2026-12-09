@@ -25,13 +25,12 @@ namespace perfdhcp {
 /// interfaces.
 class BasePerfSocket : public dhcp::SocketInfo {
 public:
-    /// Interface index.
-    unsigned int ifindex_;
+    /// Interface.
+    dhcp::IfacePtr iface_;
 
     /// \brief Default constructor of BasePerfSocket.
-    BasePerfSocket() :
-        SocketInfo(asiolink::IOAddress("127.0.0.1"), 0, 0),
-        ifindex_(0) {}
+    BasePerfSocket() : SocketInfo(asiolink::IOAddress("127.0.0.1"), 0, 0) {
+    }
 
     /// \brief Destructor of the socket wrapper class.
     virtual ~BasePerfSocket() = default;
@@ -49,7 +48,9 @@ public:
     virtual bool send(const dhcp::Pkt6Ptr& pkt) = 0;
 
     /// \brief See description of this method in PerfSocket class below.
-    virtual dhcp::IfacePtr getIface() = 0;
+    dhcp::IfacePtr getIface() {
+        return (iface_);
+    };
 };
 
 /// \brief Socket wrapper structure.
@@ -100,11 +101,6 @@ public:
     /// \param pkt a packet for sending
     /// \return true if operation succeeded
     virtual bool send(const dhcp::Pkt6Ptr& pkt) override;
-
-    /// \brief Get interface from IfaceMgr.
-    ///
-    /// \return shared pointer to Iface.
-    virtual dhcp::IfacePtr getIface() override;
 
 protected:
     /// \brief Initialize socket data.

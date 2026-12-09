@@ -177,7 +177,7 @@ TEST_F(UnixCommandMgrTest, groupWritable) {
 }
 
 // Verifies that a closed acceptor does not reschedule doAccept callback.
-TEST_F(UnixCommandMgrTest, badFDAsyncAcceptGratiousClose) {
+TEST_F(UnixCommandMgrTest, badFDAsyncAcceptGracefulClose) {
     setSocketTestPath();
 
     int pipe_fds[2];

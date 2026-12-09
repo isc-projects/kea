@@ -40,14 +40,13 @@ public:
     /// \brief Default constructor for FakeScenPerfSocket.
     FakeScenPerfSocket(CommandOptions &opt) :
         opt_(opt),
-        iface_(boost::make_shared<Iface>("fake", 0)),
         sent_cnt_(0),
         recv_cnt_(0),
-        start_dropping_after_cnt_(100000) {};
+        start_dropping_after_cnt_(100000) {
+        iface_ = boost::make_shared<Iface>("fake", 0);
+    };
 
     CommandOptions &opt_;
-
-    IfacePtr iface_;  ///< Local fake interface.
 
     int sent_cnt_;  ///< Counter of sent packets.
     int recv_cnt_;  ///< Counter of received packets.
@@ -157,9 +156,6 @@ public:
         return true;
     };
 
-    /// \brief Override getting interface.
-    virtual IfacePtr getIface() override { return iface_; }
-
     void reset() {
         std::lock_guard<std::mutex> lock(mutex_);
         sent_cnt_ = 0;
@@ -180,7 +176,8 @@ public:
 
     FakeScenPerfSocket fake_sock_;
 
-    NakedBasicScen(CommandOptions &opt) : BasicScen(opt, fake_sock_), fake_sock_(opt) {};
+    NakedBasicScen(CommandOptions &opt) : BasicScen(opt, fake_sock_), fake_sock_(opt) {
+    }
 
 };
 
