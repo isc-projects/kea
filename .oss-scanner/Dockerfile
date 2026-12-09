@@ -29,7 +29,7 @@ WORKDIR /src
 # build, and primary_contact gets the log. The sources are compiled (/src/build) and installed (/src/install).
 # The binaries are in /src/install/sbin.
 RUN CXXFLAGS="-g -fno-omit-frame-pointer" \
-    meson setup --prefix /src/install /src/build \
+    meson setup /src/build \
  && meson compile -C /src/build \
  && meson install -C /src/build \
  && echo "Build complete, binaries in /src/build, installed in /src/install" \
