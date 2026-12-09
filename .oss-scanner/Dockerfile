@@ -37,14 +37,14 @@ RUN CXXFLAGS="-g -fno-omit-frame-pointer" \
 
 # There are no cheap or quick tests in Kea. We have thousands of googletest based tests that takes a long
 # time to compile and run. Instead, here we just make sure each daemon and tool can be run and report its version.
-RUN echo "--- DHCP4 VERSION ---" && /src/install/sbin/kea-dhcp4 -V \
- && echo "--- DHCP6 VERSION ---" && /src/install/sbin/kea-dhcp6 -V \
- && echo "--- DHCP-DDNS (D2) VERSION ---" && /src/install/sbin/kea-dhcp-ddns -V \
- && echo "--- LFC VERSION ----" && /src/install/sbin/kea-lfc -V \
- && echo "--- ADMIN VERSION ---" && /src/install/sbin/kea-admin -v \
- && echo "--- KEA-SHELL VERSION --" && /src/install/sbin/kea-shell -v \
- && echo "--- KEACTRL VERSION ---" && /src/install/sbin/keactrl -v \
- && echo "--- PERFDHCP VERSION ---" && /src/install/sbin/perfdhcp -V \
+RUN echo "--- DHCP4 VERSION ---" && /usr/local/sbin/kea-dhcp4 -V \
+ && echo "--- DHCP6 VERSION ---" && /usr/local/sbin/kea-dhcp6 -V \
+ && echo "--- DHCP-DDNS (D2) VERSION ---" && /usr/local/sbin/kea-dhcp-ddns -V \
+ && echo "--- LFC VERSION ----" && /usr/local/sbin/kea-lfc -V \
+ && echo "--- ADMIN VERSION ---" && /usr/local/sbin/kea-admin -v \
+ && echo "--- KEA-SHELL VERSION --" && /usr/local/sbin/kea-shell -v \
+ && echo "--- KEACTRL VERSION ---" && /usr/local/sbin/keactrl -v \
+ && echo "--- PERFDHCP VERSION ---" && /usr/local/sbin/perfdhcp -V \
  || echo "WARNING: one or more tools didn't report its configuration or version"
 
 # CVE scoring guidelines and related procedures
