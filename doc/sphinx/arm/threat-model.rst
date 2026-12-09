@@ -2,8 +2,9 @@
 Threat model
 ============
 
-This section explains how to deploy Kea safely and evaluate potential
-vulnerabilities. It evolves with the attack landscape and our understanding.
+This section explains which Kea deployment aspects are trusted and how to
+evaluate potential vulnerabilities. It evolves with the attack landscape
+and our understanding.
 
 Trust boundaries
 ----------------
@@ -30,7 +31,9 @@ Broadly speaking, Kea deals with several types of inputs:
   trusted.
 - API commands that are expected to be executed by administrators.
 - Lease and other auxiliary files (such as DUID or PID files) that are expected
-  to be under administrator's control and be fully trusted.
+  to be under administrator's control and be fully trusted. Sane deployments
+  should protect the API access with mutual TLS certification, firewall and/or
+  authentication using RBAC or basic HTTP authentication.
 - Databases: SQL databases (MySQL/MariaDB or PostgreSQL). The databases are
   assumed to be under administrator's control, but they can be corrupted or stale.
   The databases are assumed to not have their schemas altered.
@@ -51,17 +54,21 @@ decides to join a network, it will trust the server to provide reasonable config
 This is by design of the DHCP protocol. If you consider this a vulnerability, you
 should not use DHCP.
 
-The DHCP server is a service that provides, among other things, address leases to
-devices that request it. The address space is limited. You can exhaust it by sending
-many requests. This is not a vulnerability. Exhaustion attacks are possible,
+The DHCP server is a service that provides, among other things, address (or IPv6 prefix)
+leases to devices that request it. The address space is limited. You can exhaust it by
+sending many requests. This is not a vulnerability. Exhaustion attacks are possible,
 but they must be more sophisticated than just sending many requests.
 
-There is very few mechanisms in the DHCP protocol that can be considered security
+There are few mechanisms in the DHCP protocol that can be considered security
 defenses. There is authentication, but it is not mandatory, so few clients support
 it, much less use it. The localization (called subnet selection in Kea terminology)
 is a mechanism that describes the topology of the served network. Clients not located
 within the recognized topology will not be assigned any resources and will be given
 only very generic answers.
+
+The server is expected to discard invalid requests. Requests that cause the server to
+substantially slow down, terminate, go into infinite loops or consume substantial
+resources are potential CVE candidates.
 
 The protocol uses broadcast (IPv4) or multicast (IPv6) under certain circumstances.
 
@@ -83,8 +90,11 @@ Not a basis for CVE assignment or security-sensitive handling:
 
 Kea provides a set of hooks. Only issues related to the hooks provided with
 Kea sources are valid. Issues related to third party hooks should be reported to
-their respective maintainers. It is in general assumed the hooks are trusted.
-Hooks returning bogus or invalid data are not a basis for CVE.
+their respective maintainers. It is in general assumed the data passed back by
+hooks is trusted (e.g. there is no mechanism available to check if the pointer is
+valid or not). Hooks returning bogus or invalid data are not a basis for CVE.
+External inputs, such as packets or commands, causing hooks to return bogus or
+invalid data, are CVE candidates.
 
 CVSS Scoring Guidelines
 -----------------------
