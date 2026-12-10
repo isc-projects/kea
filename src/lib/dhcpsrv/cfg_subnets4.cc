@@ -18,9 +18,12 @@
 #include <asiolink/addr_utilities.h>
 #include <stats/stats_mgr.h>
 #include <sstream>
+#include <utility>
 
 using namespace isc::asiolink;
 using namespace isc::data;
+
+using namespace std;
 
 namespace isc {
 namespace dhcp {
@@ -41,7 +44,7 @@ CfgSubnets4::addToTree(const Subnet4Ptr& subnet) {
     }
     static_cast<void>(subnets_.insert(subnet));
     auto& map = node->contents_;
-    static_cast<void>(map.insert(std::pair(subnet->getID(), subnet)));
+    static_cast<void>(map.insert(make_pair(subnet->getID(), subnet)));
 }
 
 void
@@ -97,7 +100,7 @@ CfgSubnets4::replaceInTree(const Subnet4Ptr& old, const Subnet4Ptr& subnet) {
             isc_throw(Unexpected, "can't insert the prefix in the tree");
         }
         auto& map = node->contents_;
-        static_cast<void>(map.insert(std::pair(subnet->getID(), subnet)));
+        static_cast<void>(map.insert(make_pair(subnet->getID(), subnet)));
     } else {
         // Update.
         auto& map = onode->contents_;

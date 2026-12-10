@@ -17,6 +17,7 @@
 #include <boost/range/adaptor/reversed.hpp>
 #include <string.h>
 #include <sstream>
+#include <utility>
 
 using namespace isc::asiolink;
 using namespace isc::data;
@@ -42,7 +43,7 @@ CfgSubnets6::addToTree(const Subnet6Ptr& subnet) {
     }
     static_cast<void>(subnets_.insert(subnet));
     auto& map = node->contents_;
-    static_cast<void>(map.insert(std::pair(subnet->getID(), subnet)));
+    static_cast<void>(map.insert(make_pair(subnet->getID(), subnet)));
 }
 
 void
@@ -98,7 +99,7 @@ CfgSubnets6::replaceInTree(const Subnet6Ptr& old, const Subnet6Ptr& subnet) {
             isc_throw(Unexpected, "can't insert the prefix in the tree");
         }
         auto& map = node->contents_;
-        static_cast<void>(map.insert(std::pair(subnet->getID(), subnet)));
+        static_cast<void>(map.insert(make_pair(subnet->getID(), subnet)));
     } else {
         // Update.
         auto& map = onode->contents_;
