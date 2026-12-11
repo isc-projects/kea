@@ -266,7 +266,11 @@ public:
 
     /// @brief Compares two D2Dhcids lexically
     bool operator<(const D2Dhcid& other) const {
-        return (style_ == other.style_ && bytes_ < other.bytes_);
+        if (style_ != other.style_) {
+            return (style_ < other.style_);
+        }
+
+        return (bytes_ < other.bytes_);
     }
 
     /// @brief Fetches the DHCID style (DHCID_STANDARD ro DHCID_INTERIM).
