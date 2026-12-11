@@ -48,7 +48,7 @@ public:
     ///
     /// @return A SocketInfo structure with the socket descriptor set. The
     /// fallback socket descriptor is set to a negative value.
-    virtual SocketInfo openSocketCommon(Iface& iface,
+    virtual SocketInfo openSocketCommon(const Iface& iface,
                                         const isc::asiolink::IOAddress& addr,
                                         const uint16_t port);
 
@@ -132,7 +132,7 @@ public:
     ///
     /// @return A SocketInfo structure with the socket descriptor set. The
     /// fallback socket descriptor is set to a negative value.
-    virtual SocketInfo openSocket(Iface& iface,
+    virtual SocketInfo openSocket(const Iface& iface,
                                   const isc::asiolink::IOAddress& addr,
                                   const uint16_t port,
                                   const bool receive_bcast,
@@ -144,7 +144,7 @@ public:
     /// @param sock_info A descriptor of the primary and fallback sockets.
     ///
     /// @return the same packet used by @ref send (if any).
-    virtual Pkt4Ptr receive(Iface& iface, const SocketInfo& sock_info);
+    virtual Pkt4Ptr receive(const Iface& iface, const SocketInfo& sock_info);
 
     /// @brief Simulates sending a DHCPv4 message.
     ///
@@ -185,7 +185,7 @@ public:
     ///
     /// @return A SocketInfo structure with the socket descriptor set. The
     /// fallback socket descriptor is set to a negative value.
-    virtual SocketInfo openSocket(Iface& iface,
+    virtual SocketInfo openSocket(const Iface& iface,
                                   const isc::asiolink::IOAddress& addr,
                                   const uint16_t port,
                                   const bool join_multicast);
@@ -196,7 +196,7 @@ public:
     /// @param sock_info A descriptor of the primary and fallback sockets.
     ///
     /// @return the same packet used by @ref send (if any).
-    virtual Pkt6Ptr receive(Iface& iface, const SocketInfo& sock_info);
+    virtual Pkt6Ptr receive(const Iface& iface, const SocketInfo& sock_info);
 
     /// @brief Simulates sending a DHCPv6 message.
     ///

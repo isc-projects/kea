@@ -213,7 +213,7 @@ CfgIface::openSocketsWithRetry(ReconnectCtlPtr reconnect_ctl,
             }
             if (family == AF_INET) {
                 iface->inactive4_ = false;
-                setIfaceAddrsState(family, true, *iface);
+                setIfaceAddrsState(family, true, iface);
 
             } else {
                 iface->inactive6_ = false;
@@ -318,17 +318,17 @@ CfgIface::setState(const uint16_t family, const bool inactive,
         }
 
         // Activate/deactivate all addresses.
-        setIfaceAddrsState(family, !inactive, *iface);
+        setIfaceAddrsState(family, !inactive, iface);
     }
 }
 
 void
 CfgIface::setIfaceAddrsState(const uint16_t family, const bool active,
-                             Iface& iface) const {
+                             IfacePtr iface) const {
     // Activate/deactivate all addresses.
-    for (auto const& addr : iface.getAddresses()) {
+    for (auto const& addr : iface->getAddresses()) {
         if (addr.get().getFamily() == family) {
-            iface.setActive(addr.get(), active);
+            iface->setActive(addr.get(), active);
         }
     }
 }

@@ -223,7 +223,7 @@ namespace isc {
 namespace dhcp {
 
 SocketInfo
-PktFilterBPF::openSocket(Iface& iface,
+PktFilterBPF::openSocket(const Iface& iface,
                          const isc::asiolink::IOAddress& addr,
                          const uint16_t port, const bool,
                          const bool) {
@@ -387,7 +387,7 @@ PktFilterBPF::openSocket(Iface& iface,
 }
 
 Pkt4Ptr
-PktFilterBPF::receive(Iface& iface, const SocketInfo& socket_info) {
+PktFilterBPF::receive(const Iface& iface, const SocketInfo& socket_info) {
     // When using BPF, the read buffer must be allocated for the interface.
     // If it is not allocated, it is a programmatic error.
     if (iface.getReadBufferSize() == 0) {

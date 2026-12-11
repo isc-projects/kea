@@ -30,7 +30,7 @@ PktFilterInet::isSocketReceivedTimeSupported() const {
 }
 
 SocketInfo
-PktFilterInet::openSocket(Iface& iface,
+PktFilterInet::openSocket(const Iface& iface,
                           const isc::asiolink::IOAddress& addr,
                           const uint16_t port,
                           const bool receive_bcast,
@@ -131,7 +131,7 @@ PktFilterInet::openSocket(Iface& iface,
 }
 
 Pkt4Ptr
-PktFilterInet::receive(Iface& iface, const SocketInfo& socket_info) {
+PktFilterInet::receive(const Iface& iface, const SocketInfo& socket_info) {
     struct sockaddr_in from_addr;
     uint8_t buf[IfaceMgr::RCVBUFSIZE];
     uint8_t control_buf[CONTROL_BUF_LEN];

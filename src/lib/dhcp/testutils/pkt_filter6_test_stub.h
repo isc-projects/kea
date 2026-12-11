@@ -49,7 +49,7 @@ public:
     ///
     /// @return A SocketInfo structure with the socket descriptor set to 0. The
     /// fallback socket descriptor is set to a negative value.
-    virtual SocketInfo openSocket(Iface& iface,
+    virtual SocketInfo openSocket(const Iface& iface,
                                   const isc::asiolink::IOAddress& addr,
                                   const uint16_t port,
                                   const bool join_multicast);
@@ -62,7 +62,7 @@ public:
     /// @note All parameters are ignored.
     ///
     /// @return always a NULL object.
-    virtual Pkt6Ptr receive(Iface& iface, const SocketInfo& socket_info);
+    virtual Pkt6Ptr receive(const Iface& iface, const SocketInfo& socket_info);
 
     /// @brief Simulates sending a DHCPv6 message.
     ///

@@ -784,7 +784,7 @@ IfaceMgr::openSockets6(const uint16_t port,
                 try {
                     // Pass a null pointer as an error handler to avoid
                     // suppressing an exception in a system-specific function.
-                    IfaceMgr::openMulticastSocket(*iface, addr, port);
+                    IfaceMgr::openMulticastSocket(iface, addr, port);
                 } catch (const Exception& ex) {
                     IFACEMGR_ERROR(SocketConfigError, error_handler, iface,
                         "Failed to open multicast socket on interface "
@@ -1050,10 +1050,10 @@ int IfaceMgr::openSocket(const std::string& ifname, const IOAddress& addr,
     }
     int status = 0;
     if (addr.isV4()) {
-        status = openSocket4(*iface, addr, port, receive_bcast, send_bcast);
+        status = openSocket4(iface, addr, port, receive_bcast, send_bcast);
 
     } else if (addr.isV6()) {
-        status = openSocket6(*iface, addr, port, receive_bcast);
+        status = openSocket6(iface, addr, port, receive_bcast);
 
     } else {
         isc_throw(BadValue, "Failed to detect family of address: "
@@ -1204,12 +1204,12 @@ IfaceMgr::getLocalAddress(const IOAddress& remote_addr, const uint16_t port) {
 }
 
 int
-IfaceMgr::openSocket4(Iface& iface, const IOAddress& addr, const uint16_t port,
+IfaceMgr::openSocket4(IfacePtr iface, const IOAddress& addr, const uint16_t port,
                       const bool receive_bcast, const bool send_bcast) {
     // Assuming that packet filter is not null, because its modifier checks it.
-    SocketInfo info = packet_filter_->openSocket(iface, addr, port,
+    SocketInfo info = packet_filter_->openSocket(*iface, addr, port,
                                                  receive_bcast, send_bcast);
-    iface.addSocket(info);
+    iface->addSocket(info);
 
     return (info.sockfd_);
 }
@@ -2100,7 +2100,7 @@ IfaceMgr::receiveDHCP6Packets() {
 }
 
 void
-IfaceMgr::receiveDHCP4Packet(Iface& iface, const SocketInfo& socket_info) {
+IfaceMgr::receiveDHCP4Packet(const Iface& iface, const SocketInfo& socket_info) {
     int len;
 
     int result = ioctl(socket_info.sockfd_, FIONREAD, &len);
@@ -2135,7 +2135,7 @@ IfaceMgr::receiveDHCP4Packet(Iface& iface, const SocketInfo& socket_info) {
 }
 
 void
-IfaceMgr::receiveDHCP6Packet(Iface& iface, const SocketInfo& socket_info) {
+IfaceMgr::receiveDHCP6Packet(const Iface& iface, const SocketInfo& socket_info) {
     int len;
 
     int result = ioctl(socket_info.sockfd_, FIONREAD, &len);

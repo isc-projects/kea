@@ -32,7 +32,7 @@ PktFilterInet6::isSocketReceivedTimeSupported() const {
 }
 
 SocketInfo
-PktFilterInet6::openSocket(Iface& iface,
+PktFilterInet6::openSocket(const Iface& iface,
                            const isc::asiolink::IOAddress& addr,
                            const uint16_t port,
                            const bool join_multicast) {
@@ -167,7 +167,7 @@ PktFilterInet6::openSocket(Iface& iface,
 }
 
 Pkt6Ptr
-PktFilterInet6::receive(Iface& iface, const SocketInfo& socket_info) {
+PktFilterInet6::receive(const Iface& iface, const SocketInfo& socket_info) {
     // Now we have a socket, let's get some data from it!
     uint8_t buf[IfaceMgr::RCVBUFSIZE];
     uint8_t control_buf[CONTROL_BUF_LEN];

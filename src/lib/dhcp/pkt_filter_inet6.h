@@ -45,7 +45,7 @@ public:
     /// @return A structure describing a socket.
     /// @throw isc::dhcp::SocketConfigError if error occurred when opening
     /// or configuring a socket.
-    virtual SocketInfo openSocket(Iface& iface,
+    virtual SocketInfo openSocket(const Iface& iface,
                                   const isc::asiolink::IOAddress& addr,
                                   const uint16_t port,
                                   const bool join_multicast);
@@ -68,7 +68,7 @@ public:
     /// @return A pointer to received message.
     /// @throw isc::dhcp::SocketReadError if error occurred during packet
     /// reception.
-    virtual Pkt6Ptr receive(Iface& iface, const SocketInfo& socket_info);
+    virtual Pkt6Ptr receive(const Iface& iface, const SocketInfo& socket_info);
 
     /// @brief Sends DHCPv6 message through a specified interface and socket.
     ///

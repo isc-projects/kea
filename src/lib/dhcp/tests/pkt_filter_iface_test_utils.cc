@@ -30,7 +30,7 @@ PktFilterIfaceSocketTest::~PktFilterIfaceSocketTest() {
 }
 
 SocketInfo
-PktFilterIfaceSocketTest::openSocketCommon(Iface& /* iface */, const isc::asiolink::IOAddress& addr,
+PktFilterIfaceSocketTest::openSocketCommon(const Iface& /* iface */, const isc::asiolink::IOAddress& addr,
                                            const uint16_t) {
     int pipe_fds[2];
     if (pipe(pipe_fds) < 0) {
@@ -101,14 +101,14 @@ PktFilter4IfaceSocketTest::isSocketReceivedTimeSupported() const {
 }
 
 SocketInfo
-PktFilter4IfaceSocketTest::openSocket(Iface& iface,
+PktFilter4IfaceSocketTest::openSocket(const Iface& iface,
                                       const isc::asiolink::IOAddress& addr,
                                       const uint16_t port, const bool, const bool) {
     return (PktFilterIfaceSocketTest::openSocketCommon(iface, addr, port));
 }
 
 Pkt4Ptr
-PktFilter4IfaceSocketTest::receive(Iface& /* iface */, const SocketInfo& s) {
+PktFilter4IfaceSocketTest::receive(const Iface& /* iface */, const SocketInfo& s) {
     return (boost::dynamic_pointer_cast<Pkt4>(PktFilterIfaceSocketTest::receiveCommon(s)));
 }
 
@@ -122,14 +122,14 @@ PktFilter6IfaceSocketTest::PktFilter6IfaceSocketTest(bool ready_on_send, bool cl
 }
 
 SocketInfo
-PktFilter6IfaceSocketTest::openSocket(Iface& iface,
+PktFilter6IfaceSocketTest::openSocket(const Iface& iface,
                                       const isc::asiolink::IOAddress& addr,
                                       const uint16_t port, const bool) {
     return (PktFilterIfaceSocketTest::openSocketCommon(iface, addr, port));
 }
 
 Pkt6Ptr
-PktFilter6IfaceSocketTest::receive(Iface& /* iface */, const SocketInfo& s) {
+PktFilter6IfaceSocketTest::receive(const Iface& /* iface */, const SocketInfo& s) {
     return (boost::dynamic_pointer_cast<Pkt6>(PktFilterIfaceSocketTest::receiveCommon(s)));
 }
 

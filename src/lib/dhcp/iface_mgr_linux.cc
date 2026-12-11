@@ -98,7 +98,7 @@ public:
     void rtnl_send_request(int family, int type);
     void rtnl_store_reply(NetlinkMessages& storage, const nlmsghdr* msg);
     void parse_rtattr(RTattribPtrs& table, rtattr* rta, int len);
-    void ipaddrs_get(Iface& iface, NetlinkMessages& addr_info);
+    void ipaddrs_get(IfacePtr iface, NetlinkMessages& addr_info);
     void rtnl_process_reply(NetlinkMessages& info);
     void release_list(NetlinkMessages& messages);
     void rtnl_close_socket();
@@ -275,7 +275,7 @@ void Netlink::parse_rtattr(RTattribPtrs& table, struct rtattr* rta, int len) {
 ///
 /// @param iface interface representation (addresses will be added here)
 /// @param addr_info collection of parsed netlink messages
-void Netlink::ipaddrs_get(Iface& iface, NetlinkMessages& addr_info) {
+void Netlink::ipaddrs_get(IfacePtr iface, NetlinkMessages& addr_info) {
     uint8_t addr[V6ADDRESS_LEN];
     RTattribPtrs rta_tb;
 
@@ -283,7 +283,7 @@ void Netlink::ipaddrs_get(Iface& iface, NetlinkMessages& addr_info) {
         ifaddrmsg* ifa = static_cast<ifaddrmsg*>(NLMSG_DATA(msg));
 
         // These are not the addresses you are looking for
-        if (ifa->ifa_index != iface.getIndex()) {
+        if (ifa->ifa_index != iface->getIndex()) {
             continue;
         }
 
@@ -300,7 +300,7 @@ void Netlink::ipaddrs_get(Iface& iface, NetlinkMessages& addr_info) {
             memcpy(addr, RTA_DATA(rta_tb[IFLA_ADDRESS]),
                    ifa->ifa_family==AF_INET?V4ADDRESS_LEN:V6ADDRESS_LEN);
             IOAddress a = IOAddress::fromBytes(ifa->ifa_family, addr);
-            iface.addAddress(a);
+            iface->addAddress(a);
 
             /// TODO: Read lifetimes of configured IPv6 addresses
         }
@@ -531,7 +531,7 @@ void IfaceMgr::detectIfaces(bool update_only) {
                                sizeof(default_ether_bcast_addr));
         }
 
-        nl.ipaddrs_get(*iface, addr_info);
+        nl.ipaddrs_get(iface, addr_info);
 
         // addInterface can now throw so protect against memory leaks.
         try {
@@ -577,7 +577,7 @@ IfaceMgr::setMatchingPacketFilter(const bool direct_response_desired) {
 }
 
 bool
-IfaceMgr::openMulticastSocket(Iface& iface,
+IfaceMgr::openMulticastSocket(IfacePtr iface,
                               const isc::asiolink::IOAddress& addr,
                               const uint16_t port,
                               IfaceMgrErrorMsgCallback error_handler) {
@@ -587,12 +587,12 @@ IfaceMgr::openMulticastSocket(Iface& iface,
     // address fails.
     int sock;
     try {
-        sock = openSocket(iface.getName(), addr, port, iface.flag_multicast_);
+        sock = openSocket(iface->getName(), addr, port, iface->flag_multicast_);
 
     } catch (const Exception& ex) {
         IFACEMGR_ERROR(SocketConfigError, error_handler, IfacePtr(),
                        "Failed to open link-local socket on "
-                       "interface " << iface.getName() << ": "
+                       "interface " << iface->getName() << ": "
                        << ex.what());
         return (false);
 
@@ -607,25 +607,25 @@ IfaceMgr::openMulticastSocket(Iface& iface,
     /// it for some odd use cases which may utilize non-multicast
     /// interfaces. Perhaps a warning should be emitted if the
     /// interface is not a multicast one.
-    if (iface.flag_multicast_) {
+    if (iface->flag_multicast_) {
         int sockm = -1;
         try {
-            sockm = openSocket(iface.getName(),
+            sockm = openSocket(iface->getName(),
                                IOAddress(ALL_DHCP_RELAY_AGENTS_AND_SERVERS),
                                port);
-            openSocket(iface.getName(), IOAddress(ALL_DHCP_SERVERS), port);
+            openSocket(iface->getName(), IOAddress(ALL_DHCP_SERVERS), port);
         } catch (const Exception& ex) {
             // An attempt to open and bind a socket to multicast address
             // has failed. We have to close the socket we previously
             // bound to link-local address - this is everything or
             // nothing strategy.
-            iface.delSocket(sock);
+            iface->delSocket(sock);
             if (sockm != -1) {
-                iface.delSocket(sockm);
+                iface->delSocket(sockm);
             }
             IFACEMGR_ERROR(SocketConfigError, error_handler, IfacePtr(),
                            "Failed to open multicast socket on"
-                           " interface " << iface.getName()
+                           " interface " << iface->getName()
                            << ", reason: " << ex.what());
             return (false);
         }
@@ -635,12 +635,12 @@ IfaceMgr::openMulticastSocket(Iface& iface,
 }
 
 int
-IfaceMgr::openSocket6(Iface& iface, const IOAddress& addr, uint16_t port,
+IfaceMgr::openSocket6(IfacePtr iface, const IOAddress& addr, uint16_t port,
                       const bool join_multicast) {
     // Assuming that packet filter is not NULL, because its modifier checks it.
-    SocketInfo info = packet_filter6_->openSocket(iface, addr, port,
+    SocketInfo info = packet_filter6_->openSocket(*iface, addr, port,
                                                   join_multicast);
-    iface.addSocket(info);
+    iface->addSocket(info);
 
     return (info.sockfd_);
 }

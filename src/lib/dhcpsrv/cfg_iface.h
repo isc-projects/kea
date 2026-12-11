@@ -423,7 +423,7 @@ private:
     /// be active (if true), or inactive (if false).
     /// @param iface An interface on which addresses are selected/deselected.
     void setIfaceAddrsState(const uint16_t family, const bool active,
-                            Iface& iface) const;
+                            IfacePtr iface) const;
 
     /// @brief Error handler for executed when opening a socket fail.
     ///

@@ -213,14 +213,14 @@ PktFilterStub::isSocketReceivedTimeSupported() const {
 }
 
 SocketInfo
-PktFilterStub::openSocket(Iface&,
+PktFilterStub::openSocket(const Iface&,
                           const isc::asiolink::IOAddress& addr,
                           const uint16_t port, const bool, const bool) {
     return (SocketInfo(addr, port, 0));
 }
 
 Pkt4Ptr
-PktFilterStub::receive(Iface&, const SocketInfo&) {
+PktFilterStub::receive(const Iface&, const SocketInfo&) {
     return (Pkt4Ptr());
 }
 

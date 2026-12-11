@@ -192,19 +192,19 @@ IfaceMgr::setMatchingPacketFilter(const bool direct_response_desired) {
 }
 
 bool
-IfaceMgr::openMulticastSocket(Iface& iface,
+IfaceMgr::openMulticastSocket(IfacePtr iface,
                               const isc::asiolink::IOAddress& addr,
                               const uint16_t port,
                               IfaceMgrErrorMsgCallback error_handler) {
     try {
         // This should open a socket, bind it to link-local address
         // and join multicast group.
-        openSocket(iface.getName(), addr, port, iface.flag_multicast_);
+        openSocket(iface->getName(), addr, port, iface->flag_multicast_);
 
     } catch (const Exception& ex) {
         IFACEMGR_ERROR(SocketConfigError, error_handler, IfacePtr(),
                        "Failed to open link-local socket on "
-                       "interface " << iface.getName() << ": "
+                       "interface " << iface->getName() << ": "
                        << ex.what());
         return (false);
 
@@ -213,16 +213,16 @@ IfaceMgr::openMulticastSocket(Iface& iface,
 }
 
 int
-IfaceMgr::openSocket6(Iface& iface, const IOAddress& addr, uint16_t port,
+IfaceMgr::openSocket6(IfacePtr iface, const IOAddress& addr, uint16_t port,
                       const bool join_multicast) {
     // On BSD, we bind the socket to in6addr_any and join multicast group
     // to receive multicast traffic. So, if the multicast is requested,
     // replace the address specified by the caller with the "unspecified"
     // address.
     IOAddress actual_address = join_multicast ? IOAddress("::") : addr;
-    SocketInfo info = packet_filter6_->openSocket(iface, actual_address, port,
+    SocketInfo info = packet_filter6_->openSocket(*iface, actual_address, port,
                                                   join_multicast);
-    iface.addSocket(info);
+    iface->addSocket(info);
 
     return (info.sockfd_);
 }

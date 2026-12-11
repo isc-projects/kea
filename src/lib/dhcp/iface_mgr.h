@@ -1576,7 +1576,7 @@ protected:
     /// @param send_bcast configure socket to send broadcast messages.
     ///
     /// @return socket descriptor
-    int openSocket4(Iface& iface, const isc::asiolink::IOAddress& addr,
+    int openSocket4(IfacePtr iface, const isc::asiolink::IOAddress& addr,
                     const uint16_t port, const bool receive_bcast = false,
                     const bool send_bcast = false);
 
@@ -1638,7 +1638,7 @@ protected:
     /// group.
     ///
     /// @return socket descriptor
-    int openSocket6(Iface& iface, const isc::asiolink::IOAddress& addr,
+    int openSocket6(IfacePtr iface, const isc::asiolink::IOAddress& addr,
                     uint16_t port, const bool join_multicast);
 
     /// @brief Receive IPv6 packets directly or data from external sockets.
@@ -1742,7 +1742,7 @@ private:
     /// @param error_handler Error handler function to be called when an
     /// error occurs during opening a socket, or null if exception should
     /// be thrown upon error.
-    bool openMulticastSocket(Iface& iface,
+    bool openMulticastSocket(IfacePtr iface,
                              const isc::asiolink::IOAddress& addr,
                              const uint16_t port,
                              IfaceMgrErrorMsgCallback error_handler = 0);
@@ -1773,7 +1773,7 @@ private:
     ///
     /// @param iface interface
     /// @param socket_info structure holding socket information
-    void receiveDHCP4Packet(Iface& iface, const SocketInfo& socket_info);
+    void receiveDHCP4Packet(const Iface& iface, const SocketInfo& socket_info);
 
     /// @brief DHCPv6 receiver method.
     ///
@@ -1801,7 +1801,7 @@ private:
     ///
     /// @param iface interface
     /// @param socket_info structure holding socket information
-    void receiveDHCP6Packet(Iface& iface, const SocketInfo& socket_info);
+    void receiveDHCP6Packet(const Iface& iface, const SocketInfo& socket_info);
 
     /// @brief Deletes external socket with the callbacks_mutex_ taken
     ///

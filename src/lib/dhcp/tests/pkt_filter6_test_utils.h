@@ -136,7 +136,7 @@ public:
     /// group.
     ///
     /// @return A structure describing a primary and fallback socket.
-    virtual SocketInfo openSocket(Iface& iface,
+    virtual SocketInfo openSocket(const Iface& iface,
                                   const isc::asiolink::IOAddress& addr,
                                   const uint16_t port,
                                   const bool join_multicast);
@@ -147,7 +147,7 @@ public:
     /// @param socket_info A structure holding socket information.
     ///
     /// @return Always a NULL object.
-    virtual Pkt6Ptr receive(Iface& iface, const SocketInfo& socket_info);
+    virtual Pkt6Ptr receive(const Iface& iface, const SocketInfo& socket_info);
 
     /// @brief Simulate sending a DHCPv6 message.
     ///

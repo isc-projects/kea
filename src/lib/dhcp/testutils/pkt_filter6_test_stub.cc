@@ -17,7 +17,7 @@ PktFilter6TestStub::PktFilter6TestStub() : open_socket_callback_() {
 }
 
 SocketInfo
-PktFilter6TestStub::openSocket(Iface&,
+PktFilter6TestStub::openSocket(const Iface&,
                                const isc::asiolink::IOAddress& addr,
                                const uint16_t port, const bool) {
     int fd = socket(AF_UNIX, SOCK_STREAM, 0);
@@ -42,7 +42,7 @@ PktFilter6TestStub::openSocket(Iface&,
 }
 
 Pkt6Ptr
-PktFilter6TestStub::receive(Iface&, const SocketInfo&) {
+PktFilter6TestStub::receive(const Iface&, const SocketInfo&) {
     return Pkt6Ptr();
 }
 

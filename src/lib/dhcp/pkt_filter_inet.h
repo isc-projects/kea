@@ -50,7 +50,7 @@ public:
     /// @return A structure describing primary and fallback sockets.
     /// @throw isc::dhcp::SocketConfigError if error occurs when opening,
     /// binding or configuring the socket.
-    virtual SocketInfo openSocket(Iface& iface,
+    virtual SocketInfo openSocket(const Iface& iface,
                                   const isc::asiolink::IOAddress& addr,
                                   const uint16_t port,
                                   const bool receive_bcast,
@@ -66,7 +66,7 @@ public:
     /// of the packet.
     /// @throw An exception thrown by the isc::dhcp::Pkt4 object if DHCPv4
     /// message parsing fails.
-    virtual Pkt4Ptr receive(Iface& iface, const SocketInfo& socket_info);
+    virtual Pkt4Ptr receive(const Iface& iface, const SocketInfo& socket_info);
 
     /// @brief Send packet over specified socket.
     ///

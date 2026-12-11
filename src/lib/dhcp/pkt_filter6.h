@@ -86,7 +86,7 @@ public:
     /// group.
     ///
     /// @return A structure describing a socket.
-    virtual SocketInfo openSocket(Iface& iface,
+    virtual SocketInfo openSocket(const Iface& iface,
                                   const isc::asiolink::IOAddress& addr,
                                   const uint16_t port,
                                   const bool join_multicast) = 0;
@@ -100,7 +100,7 @@ public:
     /// @param socket_info A structure holding socket information.
     ///
     /// @return A pointer to received message.
-    virtual Pkt6Ptr receive(Iface& iface,
+    virtual Pkt6Ptr receive(const Iface& iface,
                             const SocketInfo& socket_info) = 0;
 
     /// @brief Sends DHCPv6 message through a specified interface and socket.

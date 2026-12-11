@@ -189,7 +189,7 @@ public:
     /// @param iface An interface on which the socket is to be opened.
     /// @param addr An address to which the socket is to be bound.
     /// @param port A port to which the socket is to be bound.
-    virtual SocketInfo openSocket(Iface& iface,
+    virtual SocketInfo openSocket(const Iface& iface,
                                   const isc::asiolink::IOAddress& addr,
                                   const uint16_t port,
                                   const bool join_multicast,
@@ -209,7 +209,7 @@ public:
     }
 
     /// Does nothing
-    virtual Pkt4Ptr receive(Iface&, const SocketInfo&) {
+    virtual Pkt4Ptr receive(const Iface&, const SocketInfo&) {
         return (Pkt4Ptr());
     }
 
@@ -3820,8 +3820,8 @@ TEST_F(IfaceMgrTest, socketInfo) {
 /// @param ifptr original structure returned by getifaddrs
 /// @return true if index is returned properly
 bool
-checkIfIndex(const Iface & iface,
-             struct ifaddrs *& ifptr) {
+checkIfIndex(const Iface& iface,
+             struct ifaddrs*& ifptr) {
     return (iface.getIndex() == if_nametoindex(ifptr->ifa_name));
 }
 
@@ -3830,8 +3830,8 @@ checkIfIndex(const Iface & iface,
 /// @param ifptr original structure returned by getifaddrs
 /// @return true if flags are set properly
 bool
-checkIfFlags(const Iface & iface,
-             struct ifaddrs *& ifptr) {
+checkIfFlags(const Iface& iface,
+             struct ifaddrs*& ifptr) {
         bool flag_loopback_ = ifptr->ifa_flags & IFF_LOOPBACK;
         bool flag_up_ = ifptr->ifa_flags & IFF_UP;
         bool flag_running_ = ifptr->ifa_flags & IFF_RUNNING;
@@ -3848,7 +3848,7 @@ checkIfFlags(const Iface & iface,
 /// @param ifptr original structure returned by getifaddrs
 /// @return true if addresses are returned properly
 bool
-checkIfAddrs(const Iface & iface, struct ifaddrs *& ifptr) {
+checkIfAddrs(const Iface& iface, struct ifaddrs*& ifptr) {
     const unsigned char * p = 0;
 #if defined(OS_LINUX)
     // Workaround for Linux ...

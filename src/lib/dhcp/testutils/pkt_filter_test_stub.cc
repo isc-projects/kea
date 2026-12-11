@@ -34,7 +34,7 @@ PktFilterTestStub::isSocketReceivedTimeSupported() const {
 }
 
 SocketInfo
-PktFilterTestStub::openSocket(Iface&,
+PktFilterTestStub::openSocket(const Iface&,
                               const isc::asiolink::IOAddress& addr,
                               const uint16_t port, const bool, const bool) {
     int fd = socket(AF_UNIX, SOCK_STREAM, 0);
@@ -59,7 +59,7 @@ PktFilterTestStub::openSocket(Iface&,
 }
 
 Pkt4Ptr
-PktFilterTestStub::receive(Iface&, const SocketInfo&) {
+PktFilterTestStub::receive(const Iface&, const SocketInfo&) {
     return Pkt4Ptr();
 }
 
