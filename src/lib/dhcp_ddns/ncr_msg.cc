@@ -139,7 +139,8 @@ const size_t MD5_DIGEST_LENGTH = 16U;
 
 }
 
-D2Dhcid::D2Dhcid() {
+D2Dhcid::D2Dhcid()
+    : style_(DHCID_STANDARD) {
 }
 
 D2Dhcid::D2Dhcid(const std::string& data, const DhcidStyle& style) {
@@ -172,10 +173,6 @@ D2Dhcid::fromStr(const std::string& data,
                  const DhcidStyle& style /* = DHCID_STANDARD */) {
     bytes_.clear();
     style_ = style;
-    if (style == DHCID_INTERIM) {
-        bytes_.assign(data.begin(), data.end());
-        return;
-    }
 
     try {
         isc::util::encode::decodeHex(data, bytes_);
@@ -186,10 +183,6 @@ D2Dhcid::fromStr(const std::string& data,
 
 std::string
 D2Dhcid::toStr() const {
-    if (style_ == DHCID_INTERIM) {
-        return (std::string(bytes_.begin(), bytes_.end()));
-    }
-
     return (isc::util::encode::encodeHex(bytes_));
 }
 
@@ -197,12 +190,18 @@ void
 D2Dhcid::fromClientId(const std::vector<uint8_t>& clientid_data,
                       const std::vector<uint8_t>& wire_fqdn,
                       const DhcidStyle& style /* = DHCID_STANDARD */) {
+    if (clientid_data.empty()) {
+        isc_throw(isc::dhcp_ddns::DhcidRdataComputeError,
+                  "unable to compute DHCID, client identifier is empty");
+    }
+
     // IPv4 Client ID containing a DUID looks like this in RFC4361
     //  Type  IAID                DUID
     // +-----+----+----+----+----+----+----+---
     // | 255 | i1 | i2 | i3 | i4 | d1 | d2 |...
     // +-----+----+----+----+----+----+----+---
-    if (!clientid_data.empty() && clientid_data[0] == 255) {
+    // ISC DHCP only honors RFC4361 for standard, so we will too.
+    if (clientid_data[0] == 255 && style == DHCID_STANDARD) {
         if (clientid_data.size() <= 5) {
             isc_throw(isc::dhcp_ddns::DhcidRdataComputeError,
                       "unable to compute DHCID from client identifier, embedded DUID "
@@ -219,7 +218,7 @@ D2Dhcid::fromClientId(const std::vector<uint8_t>& clientid_data,
         std::vector<uint8_t>::const_iterator start = clientid_data.begin() + 5;
         std::vector<uint8_t>::const_iterator end = clientid_data.end();
         std::vector<uint8_t> duid(start, end);
-        createDigest(DHCID_ID_DUID, duid, wire_fqdn, style);
+        createDigest(DHCID_ID_DUID, duid, wire_fqdn, DHCID_STANDARD);
     } else {
         createDigest(DHCID_ID_CLIENTID, clientid_data, wire_fqdn, style);
     }

@@ -1032,7 +1032,8 @@ TEST_F(DhcidTest, fromHWAddrInterim) {
 
     // The reference DHCID (represented as string of hexadecimal digits)
     // has been calculated using one of the online calculators.
-    std::string dhcid_ref = "\"002ac2bf4f329df252749ef0ef17ad7af6";
+    std::string dhcid_ref = "223030326163326266346633323964663235"
+                            "3237343965663065663137616437616636";
 
     // Verify style.
     EXPECT_EQ(DHCID_INTERIM, dhcid.getStyle());
@@ -1058,7 +1059,8 @@ TEST_F(DhcidTest, fromClientIdInterim) {
 
     // The reference DHCID (represented as string of hexadecimal digits)
     // has been calculated using one of the online calculators.
-    std::string dhcid_ref = "\"319aa461e1eca4086f9230aa49c90b0c61";
+    std::string dhcid_ref = "223331396161343631653165636134303836"
+                            "6639323330616134396339306230633631";
 
     // Verify style.
     EXPECT_EQ(DHCID_INTERIM, dhcid.getStyle());
@@ -1086,8 +1088,8 @@ TEST_F(DhcidTest, fromDUIDInterim) {
 
     // The reference DHCID (represented as string of hexadecimal digits)
     // has been calculated using one of the online calculators.
-    std::string dhcid_ref = "\"023eec44e66da5eda4bc157d5ca4fd1c06";
-
+    std::string dhcid_ref = "223032336565633434653636646135656461"
+                            "3462633135376435636134666431633036";
     // Verify style.
     EXPECT_EQ(DHCID_INTERIM, dhcid.getStyle());
 

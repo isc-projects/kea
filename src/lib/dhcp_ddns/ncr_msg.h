@@ -120,6 +120,25 @@ ConflictResolutionMode StringToConflictResolutionMode(const std::string& mode_st
 /// "unknown" if not.
 std::string ConflictResolutionModeToString(const ConflictResolutionMode& mode);
 
+/// @brief Function which converts labels to  DhcidStyle enum values.
+///
+/// @param style_str text to convert to an enum.
+/// Valid string values: "standard" or "interim"
+///
+/// @return DhcidStyle value which maps to the given string.
+///
+/// @throw isc::BadValue if given a string value which does not map to an
+/// enum value.
+DhcidStyle StringToDhcidStyle(const std::string& style_str);
+
+/// @brief Function which converts DhcidStyle enums to text labels.
+///
+/// @param style enum value to convert to label
+///
+/// @return std:string containing the text label if the value is valid, or
+/// "UNKNOWN" if not.
+std::string DhcidStyleToString(const DhcidStyle& style);
+
 /// @brief Container class for handling the DHCID value within a
 /// NameChangeRequest. It provides conversion to and from string for JSON
 /// formatting, but stores the data internally as unsigned bytes.
@@ -247,17 +266,38 @@ public:
 
     /// @brief Compares two D2Dhcids lexically
     bool operator<(const D2Dhcid& other) const {
-        return (style_ < other.style_ || bytes_ < other.bytes_);
+        return (style_ == other.style_ && bytes_ < other.bytes_);
     }
 
     /// @brief Fetches the DHCID style (DHCID_STANDARD ro DHCID_INTERIM).
-    bool getStyle() const {
+    DhcidStyle getStyle() const {
         return (style_);
     }
 
 private:
 
-    /// @brief Creates the DHCID using specified identifier.
+    /// @brief Creates the DHCID using specified identifier and style.
+    ///
+    /// This function creates either an DHCID RDATA as specified in RFC4701,
+    /// section 3.5, or a TXT RDATA as computed by ISC DHCP for ddns update
+    /// style "interim".
+    ///
+    /// @param identifier_type is a less significant byte of the identifier-type
+    /// defined in RFC4701.
+    /// @param identifier_data A buffer holding client identifier raw data -
+    /// e.g. DUID, data carried in the Client Identifier option or client's
+    /// HW address.
+    /// @param A on-wire canonical representation of the FQDN.
+    /// @param style style of DHCID.
+    /// @param iaid iaid associated with the lease.  Used only by V6 when
+    /// style is DHCID_INTERIM. Defaults to 0.
+    void createDigest(const uint8_t identifier_type,
+                      const std::vector<uint8_t>& identifier_data,
+                      const std::vector<uint8_t>& wire_fqdn,
+                      const DhcidStyle& style = DHCID_STANDARD,
+                      uint32_t iaid = 0);
+
+    /// @brief Creates the DHCID_STANDARD style client digest.
     ///
     /// This function creates the DHCID RDATA as specified in RFC4701,
     /// section 3.5.
@@ -268,26 +308,33 @@ private:
     /// e.g. DUID, data carried in the Client Identifier option or client's
     /// HW address.
     /// @param A on-wire canonical representation of the FQDN.
-    /// @param style style of DHCID.
-    void createDigest(const uint8_t identifier_type,
-                      const std::vector<uint8_t>& identifier_data,
-                      const std::vector<uint8_t>& wire_fqdn,
-                      const DhcidStyle& style = DHCID_STANDARD,
-                      uint32_t iaid = 0);
-
     void createDigestStandard(const uint8_t identifier_type,
                               const std::vector<uint8_t>& identifier_data,
                               const std::vector<uint8_t>& wire_fqdn);
 
+    /// @brief Creates the DHCID_INTERIM style client digest.
+    ///
+    /// This function creates a TXT RDATA as computed by ISC DHCP for ddns update
+    /// style "interim".
+    ///
+    /// @param identifier_type is a less significant byte of the identifier-type
+    /// defined in RFC4701.
+    /// @param identifier_data A buffer holding client identifier raw data -
+    /// e.g. DUID, data carried in the Client Identifier option or client's
+    /// HW address.
+    /// @param A on-wire canonical representation of the FQDN.
+    /// @param iaid iaid associated with the lease.  Used only by V6 when
+    /// style is DHCID_INTERIM.
     void createDigestInterim(const uint8_t identifier_type,
                              const std::vector<uint8_t>& identifier_data,
                              const uint32_t iaid);
 
+    /// @brief The DHCID style (DHCID_STANDARD or DHCID_INTERIM).
+    DhcidStyle style_;
+
     /// @brief Storage for the DHCID value in unsigned bytes.
     std::vector<uint8_t> bytes_;
 
-    /// @brief The DHCID style (DHCID_STANDARD or DHCID_INTERIM).
-    DhcidStyle style_;
 };
 
 std::ostream&
