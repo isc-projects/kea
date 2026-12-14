@@ -376,7 +376,9 @@ PktFilterBPF::openSocket(const Iface& iface,
     // Everything is ok, allocate the read buffer and return the socket
     // (BPF device descriptor) to the caller.
     try {
-        iface.resizeReadBuffer(buf_len);
+        if (getReadBufferSize() < buf_len) {
+            resizeReadBuffer(buf_len);
+        }
 
     } catch (...) {
         cleanup();
@@ -390,9 +392,8 @@ Pkt4Ptr
 PktFilterBPF::receive(const Iface& iface, const SocketInfo& socket_info) {
     // When using BPF, the read buffer must be allocated for the interface.
     // If it is not allocated, it is a programmatic error.
-    if (iface.getReadBufferSize() == 0) {
-        isc_throw(SocketConfigError, "socket read buffer empty"
-                  " for the interface: " << iface.getName());
+    if (getReadBufferSize() == 0) {
+        isc_throw(SocketConfigError, "socket read buffer empty");
     }
 
     // First let's get some data from the fallback socket. The data will be
@@ -412,13 +413,13 @@ PktFilterBPF::receive(const Iface& iface, const SocketInfo& socket_info) {
     int datalen;
     if (socket_info.fallbackfd_ >= 0) {
         do {
-            datalen = recv(socket_info.fallbackfd_, iface.getReadBuffer(),
-                           iface.getReadBufferSize(), 0);
+            datalen = recv(socket_info.fallbackfd_, getReadBuffer(),
+                           getReadBufferSize(), 0);
         } while (datalen > 0);
     }
 
-    datalen = read(socket_info.sockfd_, iface.getReadBuffer(),
-                   iface.getReadBufferSize());
+    datalen = read(socket_info.sockfd_, getReadBuffer(),
+                   getReadBufferSize());
     // If negative value is returned by read(), it indicates that an
     // error occurred. If returned value is 0, no data was read from the
     // socket. In both cases something has gone wrong, because we expect
@@ -450,7 +451,7 @@ PktFilterBPF::receive(const Iface& iface, const SocketInfo& socket_info) {
 
         // Copy the BPF header.
         memcpy(static_cast<void*>(&bpfh),
-               static_cast<void*>(iface.getReadBuffer()),
+               static_cast<void*>(getReadBuffer() + offset),
                sizeof(bpfh));
 
         // Check if the captured data fit into the reminder of the buffer.
@@ -479,7 +480,7 @@ PktFilterBPF::receive(const Iface& iface, const SocketInfo& socket_info) {
     }
 
     // Skip the BPF header and create the buffer holding a frame.
-    InputBuffer buf(iface.getReadBuffer() + offset + bpfh.bh_hdrlen,
+    InputBuffer buf(getReadBuffer() + offset + bpfh.bh_hdrlen,
                     datalen - bpfh.bh_hdrlen - offset);
 
 

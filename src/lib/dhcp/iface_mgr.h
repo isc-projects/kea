@@ -445,34 +445,6 @@ public:
         return (unicasts_);
     }
 
-    /// @brief Returns the pointer to the buffer used for data reading.
-    ///
-    /// The returned pointer is only valid during the lifetime of the
-    /// object which returns it or until the buffer is resized.
-    /// This function is meant to be used with socket API to gather
-    /// data from the socket.
-    ///
-    /// @return Pointer to the first element of the read buffer or
-    /// NULL if the buffer is empty.
-    uint8_t* getReadBuffer() {
-        if (read_buffer_.empty()) {
-            return (0);
-        }
-        return (&read_buffer_[0]);
-    }
-
-    /// @brief Returns the current size of the socket read buffer.
-    size_t getReadBufferSize() const {
-        return (read_buffer_.size());
-    }
-
-    /// @brief Reallocates the socket read buffer.
-    ///
-    /// @param new_size New size of the buffer.
-    void resizeReadBuffer(const size_t new_size) {
-        read_buffer_.resize(new_size);
-    }
-
     /// @brief Add an error to the list of messages.
     ///
     /// @param message the error message
@@ -562,11 +534,6 @@ public:
     bool inactive6_;
 
 private:
-
-    /// @brief The buffer holding the data read from the socket.
-    ///
-    /// See @c Iface manager description for details.
-    std::vector<uint8_t> read_buffer_;
 
     /// @brief List of errors that occurred since the last attempt to open sockets
     ///

@@ -90,39 +90,6 @@ void my_callback2(int /* fd */) {
     callback2_ok = true;
 }
 
-/// This test verifies that the socket read buffer can be used to
-/// receive the data and that the data can be read from it.
-TEST(IfaceTest, readBuffer) {
-    // Create fake interface object.
-    Iface iface("em0", 0);
-    // The size of read buffer should initially be 0 and the returned
-    // pointer should be NULL.
-    ASSERT_EQ(0U, iface.getReadBufferSize());
-    EXPECT_EQ(0, iface.getReadBuffer());
-
-    // Let's resize the buffer.
-    iface.resizeReadBuffer(256);
-    // Check that the buffer has expected size.
-    ASSERT_EQ(256U, iface.getReadBufferSize());
-    // The returned pointer should now be non-NULL.
-    uint8_t* buf_ptr = iface.getReadBuffer();
-    ASSERT_TRUE(buf_ptr);
-
-    // Use the pointer to set some data.
-    for (size_t i = 0; i < iface.getReadBufferSize(); ++i) {
-        buf_ptr[i] = i;
-    }
-
-    // Get the pointer again and validate the data.
-    buf_ptr = iface.getReadBuffer();
-    ASSERT_EQ(256U, iface.getReadBufferSize());
-    for (size_t i = 0; i < iface.getReadBufferSize(); ++i) {
-        // Use assert so as it fails on the first failure, no need
-        // to continue further checks.
-        ASSERT_EQ(i, buf_ptr[i]);
-    }
-}
-
 // Check that counting the number of active addresses on the interface
 // works as expected.
 TEST(IfaceTest, countActive4) {

@@ -42,6 +42,39 @@ public:
 // Test fixture used to distinguish tests that require root privileges.
 struct RootPktFilterBPFTest : PktFilterBPFTest {};
 
+/// This test verifies that the socket read buffer can be used to
+/// receive the data and that the data can be read from it.
+TEST_F(PktFilterBPFTest, readBuffer) {
+    // Create object under test.
+    PktFilterBPF pkt_filter;
+    // The size of read buffer should initially be 0 and the returned
+    // pointer should be NULL.
+    ASSERT_EQ(0U, pkt_filter.getReadBufferSize());
+    EXPECT_EQ(0, pkt_filter.getReadBuffer());
+
+    // Let's resize the buffer.
+    pkt_filter.resizeReadBuffer(256);
+    // Check that the buffer has expected size.
+    ASSERT_EQ(256U, pkt_filter.getReadBufferSize());
+    // The returned pointer should now be non-NULL.
+    uint8_t* buf_ptr = pkt_filter.getReadBuffer();
+    ASSERT_TRUE(buf_ptr);
+
+    // Use the pointer to set some data.
+    for (size_t i = 0; i < pkt_filter.getReadBufferSize(); ++i) {
+        buf_ptr[i] = i;
+    }
+
+    // Get the pointer again and validate the data.
+    buf_ptr = pkt_filter.getReadBuffer();
+    ASSERT_EQ(256U, pkt_filter.getReadBufferSize());
+    for (size_t i = 0; i < pkt_filter.getReadBufferSize(); ++i) {
+        // Use assert so as it fails on the first failure, no need
+        // to continue further checks.
+        ASSERT_EQ(i, buf_ptr[i]);
+    }
+}
+
 // This test verifies that the PktFilterBPF class reports its capability
 // to send packets to the host having no IP address assigned.
 TEST_F(PktFilterBPFTest, isDirectResponseSupported) {
