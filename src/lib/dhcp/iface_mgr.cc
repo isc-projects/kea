@@ -1208,7 +1208,8 @@ IfaceMgr::openSocket4(IfacePtr iface, const IOAddress& addr, const uint16_t port
                       const bool receive_bcast, const bool send_bcast) {
     // Assuming that packet filter is not null, because its modifier checks it.
     const SocketInfo& info = packet_filter_->openSocket(*iface, addr, port,
-                                                        receive_bcast, send_bcast);
+                                                        receive_bcast,
+                                                        send_bcast);
     iface->addSocket(info);
 
     return (info.sockfd_);
@@ -1480,7 +1481,7 @@ Pkt4Ptr IfaceMgr::receive4Direct(uint32_t timeout_sec, uint32_t timeout_usec /* 
     }
 
     // Let's find out which interface/socket has the data
-    const SocketInfo* candidate = nullptr;
+    const SocketInfo* candidate = 0;
     IfacePtr recv_if;
     std::list<IfaceCollection::LruIterator> ifaces_to_reloc;
     IfaceCollection::LruIndex& iidx = ifaces_.getLru();
@@ -1652,7 +1653,7 @@ IfaceMgr::receive6Direct(uint32_t timeout_sec, uint32_t timeout_usec /* = 0 */ )
     }
 
     // Let's find out which interface/socket has the data
-    const SocketInfo* candidate = nullptr;
+    const SocketInfo* candidate = 0;
     IfacePtr recv_if;
     std::list<IfaceCollection::LruIterator> ifaces_to_reloc;
     IfaceCollection::LruIndex& iidx = ifaces_.getLru();
