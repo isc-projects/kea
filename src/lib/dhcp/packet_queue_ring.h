@@ -80,7 +80,7 @@ public:
     /// @return true if the packet should be dropped, false if it should be
     /// kept.
     virtual bool shouldDropPacket(PacketTypePtr /* packet */,
-                            const SocketInfo& /* source */) {
+                                  const SocketInfo& /* source */) {
         return (false);
     }
 

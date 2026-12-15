@@ -220,8 +220,8 @@ IfaceMgr::openSocket6(IfacePtr iface, const IOAddress& addr, uint16_t port,
     // replace the address specified by the caller with the "unspecified"
     // address.
     IOAddress actual_address = join_multicast ? IOAddress("::") : addr;
-    SocketInfo info = packet_filter6_->openSocket(*iface, actual_address, port,
-                                                  join_multicast);
+    const SocketInfo& info = packet_filter6_->openSocket(*iface, actual_address, port,
+                                                         join_multicast);
     iface->addSocket(info);
 
     return (info.sockfd_);
