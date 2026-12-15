@@ -49,7 +49,7 @@ public:
     ///
     /// @return True if the packet should be dropped.
     virtual bool shouldDropPacket(Pkt6Ptr packet,
-                            const SocketInfo& source) {
+                                  const SocketInfo& source) {
         if (drop_enabled_) {
             return ((packet->getTransid() % 2 == 0) ||
                     (source.port_ % 2 == 0));
