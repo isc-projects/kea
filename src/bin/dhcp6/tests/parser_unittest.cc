@@ -967,7 +967,7 @@ TEST_F(TrailingCommasTest, tests) {
     ],
     "hooks-libraries": [
       {
-        "library": "/usr/local/lib/kea/hooks/libdhcp_dummy.so",
+        "library": "libdhcp_dummy.so",
       },
     ],
     "interfaces-config": {
@@ -1016,7 +1016,7 @@ TEST_F(TrailingCommasTest, tests) {
     addLog("<string>:13.26");
     addLog("<string>:15.28");
     addLog("<string>:16.8");
-    addLog("<string>:20.63");
+    addLog("<string>:20.38");
     addLog("<string>:21.8");
     addLog("<string>:25.15");
     addLog("<string>:26.8");

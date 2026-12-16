@@ -37,7 +37,7 @@
         },
         "hooks-libraries": [
             {
-                "library": "/opt/local/ddns-server-commands.so",
+                "library": "ddns-server-commands.so",
                 "parameters": {
                     "param1": "foo"
                 }
