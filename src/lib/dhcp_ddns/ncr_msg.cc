@@ -391,7 +391,6 @@ D2Dhcid::createDigestInterim(const uint8_t identifier_type,
     }
 
     // MD5 hash length should always be 16 bytes.
-    auto hash_bytes = hash.getData();
     auto hash_length = hash.getLength();
     if (hash_length != MD5_DIGEST_LENGTH) {
         isc_throw(DhcidRdataComputeError,
@@ -399,8 +398,8 @@ D2Dhcid::createDigestInterim(const uint8_t identifier_type,
     }
 
     size_t idx = 2;
-    for (size_t i = 0; i < hash_length; ++i, ++hash_bytes) {
-        auto tmp = util::str::byteToHex(*hash_bytes);
+    for (size_t i = 0; i < hash_length; ++i) {
+        auto tmp = util::str::byteToHex(hash[i]);
         bytes_[++idx] = tmp[0];
         bytes_[++idx] = tmp[1];
     }

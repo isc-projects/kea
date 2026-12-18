@@ -136,7 +136,7 @@ DhcidStyle stringToDhcidStyle(const std::string& style_str);
 /// @param style enum value to convert to label
 ///
 /// @return std:string containing the text label if the value is valid, or
-/// "UNKNOWN" if not.
+/// "unknown(<style>)" if not.
 std::string dhcidStyleToString(const DhcidStyle& style);
 
 /// @brief Container class for handling the DHCID value within a
