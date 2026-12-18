@@ -521,7 +521,7 @@ TEST_F(DhcidTest, fromClientIdDUID) {
     clientid.clear();
     EXPECT_THROW_MSG(dhcid.fromClientId(clientid, wire_fqdn_),
                      isc::dhcp_ddns::DhcidRdataComputeError,
-                     "empty DUID used to create DHCID");
+                     "unable to compute DHCID, client identifier is empty");
 }
 
 // This test verifies that DHCID is properly computed from a HW address.

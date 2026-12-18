@@ -110,7 +110,7 @@ extern std::string ncrFormatToString(NameChangeFormat format);
 ///
 /// @throw isc::BadValue if given a string value which does not map to an
 /// enum value.
-ConflictResolutionMode StringToConflictResolutionMode(const std::string& mode_str);
+ConflictResolutionMode stringToConflictResolutionMode(const std::string& mode_str);
 
 /// @brief Function which converts ConflictResolutionMode enums to text labels.
 ///
@@ -118,9 +118,9 @@ ConflictResolutionMode StringToConflictResolutionMode(const std::string& mode_st
 ///
 /// @return std:string containing the text label if the value is valid, or
 /// "unknown" if not.
-std::string ConflictResolutionModeToString(const ConflictResolutionMode& mode);
+std::string conflictResolutionModeToString(const ConflictResolutionMode& mode);
 
-/// @brief Function which converts labels to  DhcidStyle enum values.
+/// @brief Function which converts labels to DhcidStyle enum values.
 ///
 /// @param style_str text to convert to an enum.
 /// Valid string values: "standard" or "interim"
@@ -129,7 +129,7 @@ std::string ConflictResolutionModeToString(const ConflictResolutionMode& mode);
 ///
 /// @throw isc::BadValue if given a string value which does not map to an
 /// enum value.
-DhcidStyle StringToDhcidStyle(const std::string& style_str);
+DhcidStyle stringToDhcidStyle(const std::string& style_str);
 
 /// @brief Function which converts DhcidStyle enums to text labels.
 ///
@@ -137,7 +137,7 @@ DhcidStyle StringToDhcidStyle(const std::string& style_str);
 ///
 /// @return std:string containing the text label if the value is valid, or
 /// "UNKNOWN" if not.
-std::string DhcidStyleToString(const DhcidStyle& style);
+std::string dhcidStyleToString(const DhcidStyle& style);
 
 /// @brief Container class for handling the DHCID value within a
 /// NameChangeRequest. It provides conversion to and from string for JSON
@@ -196,8 +196,7 @@ public:
 
     /// @brief Returns the DHCID value as a string
     ///
-    /// When style is DHCID_STANDARD it returns a of hexadecimal digits,
-    /// when it is DHCID_INTERIM it simply returns contents as is.
+    /// Returns the client digest as a string of hexadecimal digits.
     ///
     /// @return a string containing the dhcid as a string.
     std::string toStr() const;
@@ -311,7 +310,7 @@ private:
     /// @param identifier_data A buffer holding client identifier raw data -
     /// e.g. DUID, data carried in the Client Identifier option or client's
     /// HW address.
-    /// @param A on-wire canonical representation of the FQDN.
+    /// @param wire_fqdn on-wire canonical representation of the FQDN.
     void createDigestStandard(const uint8_t identifier_type,
                               const std::vector<uint8_t>& identifier_data,
                               const std::vector<uint8_t>& wire_fqdn);

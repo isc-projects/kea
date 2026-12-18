@@ -2558,7 +2558,6 @@ Dhcpv6Srv::createNameChangeRequests(const Pkt6Ptr& answer,
                 // The address is the same so this must be renewal. If we're not
                 // always updating on renew, then we only renew if DNS info has
                 // changed.
-                /// @todo TKM - do we need to consider cr-mode/style differences?
                 bool ddns_changed = ((*(ctx.duid_) != *(l->duid_)) ||
                                      (l->hostname_ != opt_fqdn->getDomainName()) ||
                                      (l->fqdn_fwd_ != do_fwd) || (l->fqdn_rev_ != do_rev) ||
@@ -2594,7 +2593,7 @@ Dhcpv6Srv::createNameChangeRequests(const Pkt6Ptr& answer,
         // holds a fully qualified domain-name already (not partial).
         // Get the IP address from the lease.
 
-        auto cr_mode = StringToConflictResolutionMode(ctx.getDdnsParams()->
+        auto cr_mode = stringToConflictResolutionMode(ctx.getDdnsParams()->
                                                       getConflictResolutionMode());
         // Let's create the dhcid. Interim includes the iaid.
         auto style = (cr_mode == DUAL_STACK_MIXED_INTERIM

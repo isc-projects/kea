@@ -40,7 +40,7 @@ std::string ncrFormatToString(NameChangeFormat format) {
     return (stream.str());
 }
 
-ConflictResolutionMode StringToConflictResolutionMode(const std::string& mode_str) {
+ConflictResolutionMode stringToConflictResolutionMode(const std::string& mode_str) {
     if (mode_str == "check-with-dhcid") {
         return (CHECK_WITH_DHCID);
     }
@@ -69,7 +69,7 @@ ConflictResolutionMode StringToConflictResolutionMode(const std::string& mode_st
 }
 
 std::string
-ConflictResolutionModeToString(const ConflictResolutionMode& mode) {
+conflictResolutionModeToString(const ConflictResolutionMode& mode) {
     switch (mode) {
     case CHECK_WITH_DHCID:
         return ("check-with-dhcid");
@@ -92,7 +92,7 @@ ConflictResolutionModeToString(const ConflictResolutionMode& mode) {
     return (stream.str());
 }
 
-DhcidStyle StringToDhcidStyle(const std::string& style_str) {
+DhcidStyle stringToDhcidStyle(const std::string& style_str) {
     if (style_str == "standard") {
         return (DHCID_STANDARD);
     }
@@ -105,7 +105,7 @@ DhcidStyle StringToDhcidStyle(const std::string& style_str) {
 }
 
 std::string
-DhcidStyleToString(const DhcidStyle& style) {
+dhcidStyleToString(const DhcidStyle& style) {
     switch (style) {
     case DHCID_STANDARD:
         return ("standard");
@@ -130,12 +130,16 @@ namespace {
 //@{
 /// DHCID created from client's HW address.
 const uint8_t DHCID_ID_HWADDR   = 0x0;
+
 /// DHCID created from client identifier.
 const uint8_t DHCID_ID_CLIENTID = 0x1;
+
 /// DHCID created from DUID.
 const uint8_t DHCID_ID_DUID     = 0x2;
+
 /// Length of MD5 hash, used for interim style dhcids.
 const size_t MD5_DIGEST_LENGTH = 16U;
+//@}
 
 }
 
@@ -337,23 +341,22 @@ D2Dhcid::createDigestInterim(const uint8_t identifier_type,
                   "createDigestInterim: identifier cannot be empty");
     }
 
-	// We put the length into the first byte to turn
+    // We put the length into the first byte to turn
 	// this into a dns text string.  Multiple by two
     // to account for conversion to hex digits.
     bytes_.resize(1 + 2 + (MD5_DIGEST_LENGTH * 2));
     bytes_[0] = (2 + (MD5_DIGEST_LENGTH * 2));
 
-    // ID type is in the next two bytes are type as char digits.
+    // ID type is in the next two bytes as hex digits.
     switch(identifier_type) {
     case DHCID_ID_HWADDR:
         bytes_[1] = '0';
         bytes_[2] = '0';
         break;
     case DHCID_ID_CLIENTID:
-        // ISC DHCP interim style used opt code 61 for type, but then
-        // used mod 15 for the last digit, so it converted that to
-        // to '31' instead of '3d'.  We carry this forward to match
-        // existing TXT ids.
+        // ISC DHCP interim style used opt code 61 for type. It then
+        // incorrectly converted that to 0x31 instead of 0x3d. We preserve
+        // that mistake for interoperability.
         bytes_[1] = '3';
         bytes_[2] = '1';
         break;
@@ -625,7 +628,7 @@ NameChangeRequest::toJSON() const {
         << "\"dhcid\":\"" << getDhcid().toStr() << "\","
         << "\"lease-length\":" << getLeaseLength() << ","
         << "\"conflict-resolution-mode\":"
-        << "\"" << ConflictResolutionModeToString(getConflictResolutionMode()) << "\"";
+        << "\"" << conflictResolutionModeToString(getConflictResolutionMode()) << "\"";
 
     if (!getReverseZone().empty()) {
         stream << ",\"reverse-zone\":\"" << getReverseZone() << "\"";
@@ -846,7 +849,7 @@ void
 NameChangeRequest::setConflictResolutionMode(isc::data::ConstElementPtr element) {
     try {
         // Get the element's string value.
-        auto value = StringToConflictResolutionMode(element->stringValue());
+        auto value = stringToConflictResolutionMode(element->stringValue());
         setConflictResolutionMode(value);
     } catch (const isc::data::TypeError& ex) {
         // We expect a string Element type, don't have one.
@@ -908,7 +911,7 @@ NameChangeRequest::toText() const {
            << "DHCID: [" << dhcid_.toStr() << "]" << std::endl
            << "TTL: " << lease_length_ << std::endl
            << "Conflict Resolution Mode: "
-           << ConflictResolutionModeToString(getConflictResolutionMode())
+           << conflictResolutionModeToString(getConflictResolutionMode())
            << std::endl;
 
     if (!reverse_zone_.empty()) {

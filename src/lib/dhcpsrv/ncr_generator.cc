@@ -56,7 +56,7 @@ generateNCRCommon(const NameChangeType& chg_type, const LeasePtrType& lease,
 
         auto mode = ddns_params.getConflictResolutionMode();
         if (!mode.empty()) {
-            conflict_resolution_mode = StringToConflictResolutionMode(mode);
+            conflict_resolution_mode = stringToConflictResolutionMode(mode);
         }
 
         ddns_ttl_percent = ddns_params.getTtlPercent();
@@ -69,8 +69,8 @@ generateNCRCommon(const NameChangeType& chg_type, const LeasePtrType& lease,
     std::vector<uint8_t> hostname_wire;
     OptionDataTypeUtil::writeFqdn(lease->hostname_, hostname_wire, true);
     D2Dhcid dhcid(identifier, hostname_wire,
-                  (conflict_resolution_mode == DUAL_STACK_MIXED_INTERIM
-                   ? DHCID_INTERIM : DHCID_STANDARD),
+                  (conflict_resolution_mode == DUAL_STACK_MIXED_INTERIM ?
+                   DHCID_INTERIM : DHCID_STANDARD),
                   iaid);
 
     // Calculate the TTL based on lease life time.
