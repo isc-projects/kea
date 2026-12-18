@@ -998,23 +998,23 @@ TEST(NameChangeRequestTest, nestedNCRInvalidTest) {
 //
 // @@ -163,6 +164,24 @@ ATF_TC_BODY(interim_dhcid, tc)
 //   call_get_int_dhcid(3, 0, clid_3, sizeof(clid_3),
-//             int_result_3, 35);
+//                      int_result_3, 35);
 //
 // +   {
 // +       // first byte includes hw type
-// +       u_int8_t hwaddr[] = {0x01, 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06};
+// +       u_int8_t hwaddr[] = { 0x01, 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06 };
 // +       char *exp_result = "\"002ac2bf4f329df252749ef0ef17ad7af6";
 // +
 // +       call_get_int_dhcid(4, 0, hwaddr, sizeof(hwaddr), exp_result, 35);
 // +   }
 // +   {
 // +       // uses type = 61
-// +       u_int8_t cid[] = { 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06};
+// +       u_int8_t cid[] = { 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06 };
 // +       char *exp_result = "\"319aa461e1eca4086f9230aa49c90b0c61";
 // +       call_get_int_dhcid(5, 61, cid, sizeof(cid), exp_result, 35);
 // +   }
 // +   {
-// +       u_int8_t iaid_duid[] = { 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06};
+// +       u_int8_t iaid_duid[] = { 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06 };
 // +       char *exp_result = "\"023eec44e66da5eda4bc157d5ca4fd1c06";
 // +       call_get_int_dhcid(6, 2, iaid_duid, sizeof(iaid_duid), exp_result, 35);
 // +   }

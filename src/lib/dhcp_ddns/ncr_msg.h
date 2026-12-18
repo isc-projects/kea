@@ -272,7 +272,7 @@ public:
         return (bytes_ < other.bytes_);
     }
 
-    /// @brief Fetches the DHCID style (DHCID_STANDARD ro DHCID_INTERIM).
+    /// @brief Fetches the DHCID style (DHCID_STANDARD or DHCID_INTERIM).
     DhcidStyle getStyle() const {
         return (style_);
     }

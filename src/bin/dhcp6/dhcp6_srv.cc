@@ -2596,8 +2596,8 @@ Dhcpv6Srv::createNameChangeRequests(const Pkt6Ptr& answer,
         auto cr_mode = stringToConflictResolutionMode(ctx.getDdnsParams()->
                                                       getConflictResolutionMode());
         // Let's create the dhcid. Interim includes the iaid.
-        auto style = (cr_mode == DUAL_STACK_MIXED_INTERIM
-                      ? DHCID_INTERIM : DHCID_STANDARD);
+        auto style = (cr_mode == DUAL_STACK_MIXED_INTERIM ?
+                      DHCID_INTERIM : DHCID_STANDARD);
         DuidPtr duid = DuidPtr(new DUID(opt_duid->getData()));
         OutputBuffer name_buf(1);
         opt_fqdn->packDomainName(name_buf);

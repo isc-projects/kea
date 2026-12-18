@@ -342,7 +342,7 @@ D2Dhcid::createDigestInterim(const uint8_t identifier_type,
     }
 
     // We put the length into the first byte to turn
-	// this into a dns text string.  Multiple by two
+    // this into a dns text string.  Multiple by two
     // to account for conversion to hex digits.
     bytes_.resize(1 + 2 + (MD5_DIGEST_LENGTH * 2));
     bytes_[0] = (2 + (MD5_DIGEST_LENGTH * 2));
