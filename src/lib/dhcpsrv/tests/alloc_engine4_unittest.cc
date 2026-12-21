@@ -1976,9 +1976,11 @@ TEST_F(AllocEngine4Test, requestReuseExpiredLease4ResourceBusy) {
     time_t now = time(0) - 500; // Allocated 500 seconds ago
     Lease4Ptr lease(new Lease4(addr, hwaddr2, clientid2, sizeof(clientid2),
                                495, now, subnet_->getID()));
-    Lease4 original_lease(*lease);
     ASSERT_TRUE(lease->expired());
     ASSERT_TRUE(LeaseMgrFactory::instance().addLease(lease));
+    Lease4Ptr stored = LeaseMgrFactory::instance().getLease4(addr);
+    ASSERT_TRUE(stored);
+    Lease4 original_lease(*stored);
 
     {
         // Lock the address.

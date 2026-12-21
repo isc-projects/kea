@@ -1134,6 +1134,47 @@ TEST_F(AllocEngine6Test, requestReuseExpiredPrefix6ResourceBusy) {
     EXPECT_TRUE(resource_handler.tryLock(Lease::TYPE_PD, prefix));
 }
 
+// This test checks that in multi-threading mode the requested delegated
+// prefix is not offered in SOLICIT when it is locked, i.e. is being
+// allocated by another thread to another client, and another address is
+// offered instead.
+TEST_F(AllocEngine6Test, solicitReuseExpiredPrefix6ResourceBusy) {
+    isc::test::MultiThreadingTest mt(true);
+
+    boost::scoped_ptr<AllocEngine> engine;
+    ASSERT_NO_THROW(engine.reset(new AllocEngine(100)));
+    ASSERT_TRUE(engine);
+
+    IOAddress addr("2001:db8:1::15");
+
+    // Let's create an expired lease
+    DuidPtr other_duid = DuidPtr(new DUID(vector<uint8_t>(12, 0xff)));
+    const uint32_t other_iaid = 3568;
+    Lease6Ptr lease(new Lease6(Lease::TYPE_PD, addr, other_duid, other_iaid,
+                               501, 502, subnet_->getID(), HWAddrPtr()));
+    lease->cltt_ = time(0) - 500; // Allocated 500 seconds ago
+    lease->valid_lft_ = 495; // Lease was valid for 495 seconds
+    ASSERT_TRUE(lease->expired());
+    ASSERT_TRUE(LeaseMgrFactory::instance().addLease(lease));
+
+    // Lock the address.
+    ResourceHandler resource_handler;
+    ASSERT_TRUE(resource_handler.tryLock(Lease::TYPE_PD, addr));
+
+    // A client comes along, asking specifically for this address.
+    AllocEngine::ClientContext6 ctx(subnet_, duid_, false, false, "", true,
+                                    Pkt6Ptr(new Pkt6(DHCPV6_SOLICIT, 1234)));
+    ctx.currentIA().iaid_ = iaid_;
+    ctx.currentIA().type_ = Lease::TYPE_PD;
+    ctx.currentIA().addHint(addr);
+
+    // Another address from the pool is offered.
+    EXPECT_NO_THROW(lease = expectOneLease(engine->allocateLeases6(ctx)));
+    ASSERT_TRUE(lease);
+    EXPECT_NE(addr, lease->addr_);
+    EXPECT_TRUE(subnet_->inPool(Lease::TYPE_PD, lease->addr_));
+}
+
 // This test checks checks an expired registered lease can't be reused in REQUEST.
 TEST_F(AllocEngine6Test, requestReuseExpiredRegisteredLease6) {
     boost::scoped_ptr<AllocEngine> engine;
