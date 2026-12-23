@@ -29,10 +29,11 @@ print_usage() {
     printf \
 'Usage: %s {{options}}
 Options:
-    [-i|--install]                 install meson and ninja to gobal scope. attempts to acquire root privileges
-    [-l|--latest]                  use latest meson instead of %s
-    [-v|--venv]                    use venv instead of pyinstaller
-    [-h|--help]                    print usage (this text)
+    [-i|--install]                 Install meson and ninja to global scope. Attempts to acquire root privileges.
+    [-f|--force-install]           Install even if newer version exists. Implies --install.
+    [-l|--latest]                  Use latest meson instead of %s.
+    [-v|--venv]                    Use venv instead of pyinstaller.
+    [-h|--help]                    Print usage (this text).
 ' \
     "$(basename "${0}")" "${meson_version}"
 }
@@ -41,6 +42,7 @@ Options:
 while test ${#} -gt 0; do
     case "${1}" in
         '-i'|'--install') install=true ;;
+        '-f'|'--force-install') install=true ; force=true ;;
         '-l'|'--latest') latest=true ;;
         '-v'|'--venv') use_venv=true ;;
         '-h'|'--help') print_usage; exit 0 ;;
@@ -50,6 +52,7 @@ done
 
 # Default parameters
 test -z "${install+x}" && install=false
+test -z "${force+x}" && force=false
 test -z "${latest+x}" && latest=false
 test -z "${use_venv+x}" && use_venv=false
 
@@ -65,9 +68,10 @@ fi
 top_level=$(cd "$(dirname "${0}")" && pwd)
 cd "${top_level}" || exit 1
 
-if command -v meson > /dev/null 2>&1 && ! "${latest}" && le "${meson_version}" "$(meson --version)"; then
+if command -v meson > /dev/null 2>&1 && ! "${latest}" && ! "${force}" && le "${meson_version}" "$(meson --version)"; then
     # Good to be used. Does not suffer from endless transitional dependency iteration fixed in 1.8.0.
     meson='meson'
+    printf 'Meson %s is %sinstalled.\n' "$(meson --version)" "$("${install}" && printf 'already ')"
 else
     meson='.meson/meson'
     if test ! -f "${meson}"; then
@@ -120,18 +124,19 @@ else
             rm -fr .meson-src "${venv}"
         fi
     fi
+    if "${install}"; then
+        sudo cp .meson/meson /usr/local/bin/meson
+        sudo cp .meson/ninja /usr/local/bin/ninja
+        rm -fr .meson
+    fi
 fi
 
-if "${install}"; then
-    sudo cp .meson/meson /usr/local/bin/meson
-    sudo cp .meson/ninja /usr/local/bin/ninja
-    rm -fr .meson
-    exit 0
-fi
 
-if test -f "${top_level}/.meson/ninja"; then
-    # To find ninja in case it went with the pyinstalled version.
-    export PATH="${top_level}/.meson:${PATH}"
-fi
+if ! "${install}"; then
+    if test -f "${top_level}/.meson/ninja"; then
+        # To find ninja in case it went with the pyinstalled version.
+        export PATH="${top_level}/.meson:${PATH}"
+    fi
 
-"${meson}" "${@}"
+    "${meson}" "${@}"
+fi
