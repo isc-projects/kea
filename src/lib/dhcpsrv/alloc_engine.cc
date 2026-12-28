@@ -845,7 +845,7 @@ AllocEngine::allocateBestMatch(ClientContext6& ctx,
     bool locked = true;
     if (!search_hint_lease) {
         usable_hint_lease = hint_lease;
-        if (multi_threading &&
+        if (multi_threading && hint_lease &&
             !resource_handler.tryLock(ctx.currentIA().type_, hint_lease->addr_)) {
             // Don't use the hint.
             usable_hint_lease.reset();
