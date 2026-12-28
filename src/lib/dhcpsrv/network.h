@@ -29,6 +29,7 @@
 #include <boost/shared_ptr.hpp>
 #include <boost/weak_ptr.hpp>
 
+#include <atomic>
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -225,6 +226,13 @@ public:
           adaptive_lease_time_threshold_() {
     }
 
+    /// @brief Revision of relay addresses and shared network associations.
+    /// A network may belong to multiple configurations. Mutating it must
+    /// invalidate all cached relay lookups, even after insertion.
+    static uint64_t getRelayRevision() {
+        return (relay_revision_.load());
+    }
+
     /// @brief Virtual destructor.
     ///
     /// Does nothing at the moment.
@@ -295,6 +303,7 @@ public:
     /// @param relay structure that contains relay information
     void setRelayInfo(const RelayInfo& relay) {
         relay_ = relay;
+        ++relay_revision_;
     }
 
     /// @brief Returns const reference to relay information
@@ -1229,6 +1238,9 @@ protected:
     ///
     /// See @ref RelayInfo for detailed description.
     RelayInfo relay_;
+
+    /// @brief Revision shared by all relay address consumers.
+    static std::atomic<uint64_t> relay_revision_;
 
     /// @brief List of client classes allowed to use this network.
     ///

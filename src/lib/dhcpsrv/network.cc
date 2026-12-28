@@ -19,6 +19,8 @@ using namespace isc::util;
 namespace isc {
 namespace dhcp {
 
+std::atomic<uint64_t> Network::relay_revision_{1};
+
 void
 Network::RelayInfo::addAddress(const asiolink::IOAddress& addr) {
     if (containsAddress(addr)) {
@@ -48,6 +50,7 @@ Network::RelayInfo::getAddresses() const {
 void
 Network::addRelayAddress(const asiolink::IOAddress& addr) {
     relay_.addAddress(addr);
+    ++relay_revision_;
 }
 
 bool

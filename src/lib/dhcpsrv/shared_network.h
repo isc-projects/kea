@@ -61,6 +61,13 @@ public:
         : name_(name), subnets_() {
     }
 
+    /// @brief Subnets keep weak references to their parent.
+    ~SharedNetwork4() override {
+        if (hasRelays()) {
+            ++relay_revision_;
+        }
+    }
+
     /// @brief Factory function creating an instance of the @c SharedNetwork4.
     ///
     /// This function should be used to create an instance of the shared

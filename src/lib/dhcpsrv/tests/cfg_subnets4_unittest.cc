@@ -765,6 +765,61 @@ TEST(CfgSubnets4Test, selectSubnetByOptionSelect) {
     EXPECT_FALSE(cfg.selectSubnet(selector));
 }
 
+// A shared giaddr must not collapse the list of eligible subnets to one.
+TEST(CfgSubnets4Test, relayCandidatesByClass) {
+    CfgSubnets4 cfg;
+    SubnetSelector selector;
+    selector.giaddr_ = IOAddress("192.0.2.1");
+    Subnet4Ptr first(new Subnet4(IOAddress("198.51.100.0"), 24, 1, 2, 3, 1));
+    Subnet4Ptr second(new Subnet4(IOAddress("203.0.113.0"), 24, 1, 2, 3, 2));
+    Subnet4Ptr fallback(new Subnet4(IOAddress("192.0.2.0"), 24, 1, 2, 3, 3));
+    first->addRelayAddress(selector.giaddr_);
+    second->addRelayAddress(selector.giaddr_);
+    first->allowClientClass("first");
+    second->allowClientClass("second");
+    cfg.add(second);
+    cfg.add(first);
+    cfg.add(fallback);
+
+    EXPECT_EQ(fallback, cfg.selectSubnet(selector));
+    selector.client_classes_.insert("second");
+    EXPECT_EQ(second, cfg.selectSubnet(selector));
+    selector.client_classes_.insert("first");
+    EXPECT_EQ(first, cfg.selectSubnet(selector));
+
+    cfg.del(first);
+    EXPECT_EQ(second, cfg.selectSubnet(selector));
+    Subnet4Ptr replacement(new Subnet4(IOAddress("203.0.113.0"), 24, 1, 2, 3, 2));
+    ASSERT_EQ(second, cfg.replace(replacement));
+    EXPECT_EQ(fallback, cfg.selectSubnet(selector));
+    cfg.add(first);
+    EXPECT_EQ(first, cfg.selectSubnet(selector));
+}
+
+// Relay addresses may change after a subnet is added to the configuration.
+TEST(CfgSubnets4Test, relayInheritanceChanges) {
+    CfgSubnets4 cfg;
+    SubnetSelector selector;
+    selector.giaddr_ = IOAddress("192.0.2.1");
+    Subnet4Ptr subnet(new Subnet4(IOAddress("198.51.100.0"), 24, 1, 2, 3, 1));
+    SharedNetwork4Ptr network(new SharedNetwork4("test"));
+    network->addRelayAddress(selector.giaddr_);
+    cfg.add(subnet);
+    EXPECT_FALSE(cfg.selectSubnet(selector));
+    network->add(subnet);
+    EXPECT_EQ(subnet, cfg.selectSubnet(selector));
+    subnet->addRelayAddress(IOAddress("192.0.2.2"));
+    EXPECT_FALSE(cfg.selectSubnet(selector));
+    subnet->setRelayInfo(Network::RelayInfo());
+    EXPECT_EQ(subnet, cfg.selectSubnet(selector));
+    network->del(subnet->getID());
+    EXPECT_FALSE(cfg.selectSubnet(selector));
+    network->add(subnet);
+    EXPECT_EQ(subnet, cfg.selectSubnet(selector));
+    network.reset();
+    EXPECT_FALSE(cfg.selectSubnet(selector));
+}
+
 // This test verifies that the relay information can be used to retrieve the
 // subnet.
 TEST(CfgSubnets4Test, selectSubnetByRelayAddress) {
