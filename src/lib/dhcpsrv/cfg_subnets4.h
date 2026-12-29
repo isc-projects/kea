@@ -21,6 +21,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace isc {
@@ -375,10 +376,11 @@ private:
     /// @param subnet Pointer to the subnet to be removed.
     void delFromTree(const ConstSubnet4Ptr& subnet);
 
-    /// @brief Candidates in collection order, keyed by effective relay.
+    /// @brief Candidates ordered by subnet ID, hashed by effective relay.
     struct RelayIndex {
         std::atomic<bool> valid_{true};
-        std::map<asiolink::IOAddress, std::vector<Subnet4Ptr>> candidates_;
+        std::unordered_map<asiolink::IOAddress, Subnet4Map,
+                           asiolink::IOAddress::Hash> candidates_;
     };
 
     /// @brief Take a snapshot, rebuilding once if relay settings changed.

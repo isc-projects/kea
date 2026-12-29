@@ -430,7 +430,7 @@ CfgSubnets4::getRelayIndex() const {
         const auto& addresses = network ? network->getRelayAddresses() :
                                           subnet->getRelayAddresses();
         for (auto const& address : addresses) {
-            index->candidates_[address].push_back(subnet);
+            index->candidates_[address].emplace(subnet->getID(), subnet);
         }
     }
     snapshot = index;
@@ -454,7 +454,8 @@ CfgSubnets4::selectSubnet(const SubnetSelector& selector) const {
         auto index = getRelayIndex();
         auto match = index->candidates_.find(selector.giaddr_);
         if (match != index->candidates_.end()) {
-            for (auto const& subnet : match->second) {
+            for (auto const& candidate : match->second) {
+                const auto& subnet = candidate.second;
                 // If a subnet meets the client class criteria return it.
                 if (subnet->clientSupported(selector.client_classes_)) {
                     LOG_DEBUG(dhcpsrv_logger, DHCPSRV_DBG_TRACE,
