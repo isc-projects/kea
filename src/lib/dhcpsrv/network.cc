@@ -11,6 +11,7 @@
 #include <dhcp/option_space.h>
 #include <dhcpsrv/network.h>
 #include <boost/pointer_cast.hpp>
+#include <mutex>
 
 using namespace isc::asiolink;
 using namespace isc::data;
@@ -19,7 +20,35 @@ using namespace isc::util;
 namespace isc {
 namespace dhcp {
 
-std::atomic<uint64_t> Network::relay_revision_{1};
+void
+Network::watchRelayChanges(const std::shared_ptr<std::atomic<bool>>& valid) {
+    // Two configurations may build indexes for the same subnet concurrently.
+    // Only registration needs serialization. As with subnet collection edits,
+    // relay configuration changes exclude packet processing.
+    static std::mutex mutex;
+    std::lock_guard<std::mutex> lock(mutex);
+    for (auto it = relay_observers_.begin(); it != relay_observers_.end();) {
+        auto flag = it->lock();
+        if (!flag || !flag->load()) {
+            it = relay_observers_.erase(it);
+        } else if (flag == valid) {
+            return;
+        } else {
+            ++it;
+        }
+    }
+    relay_observers_.push_back(valid);
+}
+
+void
+Network::invalidateRelayIndexes() {
+    for (auto const& observer : relay_observers_) {
+        if (auto flag = observer.lock()) {
+            flag->store(false);
+        }
+    }
+    relay_observers_.clear();
+}
 
 void
 Network::RelayInfo::addAddress(const asiolink::IOAddress& addr) {
@@ -50,7 +79,7 @@ Network::RelayInfo::getAddresses() const {
 void
 Network::addRelayAddress(const asiolink::IOAddress& addr) {
     relay_.addAddress(addr);
-    ++relay_revision_;
+    invalidateRelayIndexes();
 }
 
 bool

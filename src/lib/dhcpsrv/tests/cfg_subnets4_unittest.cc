@@ -33,6 +33,7 @@
 
 #include <boost/range/adaptor/reversed.hpp>
 #include <gtest/gtest.h>
+#include <thread>
 #include <vector>
 
 using namespace isc;
@@ -817,6 +818,53 @@ TEST(CfgSubnets4Test, relayInheritanceChanges) {
     network->add(subnet);
     EXPECT_EQ(subnet, cfg.selectSubnet(selector));
     network.reset();
+    EXPECT_FALSE(cfg.selectSubnet(selector));
+}
+
+// Two configurations may share a subnet while a new configuration is staged.
+TEST(CfgSubnets4Test, relayObserversAcrossConfigurations) {
+    Subnet4Ptr subnet(new Subnet4(IOAddress("198.51.100.0"), 24, 1, 2, 3, 1));
+    SubnetSelector selector;
+    selector.giaddr_ = IOAddress("192.0.2.1");
+    CfgSubnets4 current;
+    current.add(subnet);
+    EXPECT_FALSE(current.selectSubnet(selector));
+    {
+        CfgSubnets4 staging;
+        staging.add(subnet);
+        EXPECT_FALSE(staging.selectSubnet(selector));
+        subnet->addRelayAddress(selector.giaddr_);
+        EXPECT_EQ(subnet, current.selectSubnet(selector));
+        EXPECT_EQ(subnet, staging.selectSubnet(selector));
+    }
+    subnet->setRelayInfo(Network::RelayInfo());
+    EXPECT_FALSE(current.selectSubnet(selector));
+}
+
+// Multiple readers can be the first to observe a changed shared network.
+TEST(CfgSubnets4Test, concurrentRelaySelection) {
+    CfgSubnets4 cfg;
+    SubnetSelector selector;
+    selector.giaddr_ = IOAddress("192.0.2.1");
+    Subnet4Ptr subnet(new Subnet4(IOAddress("198.51.100.0"), 24, 1, 2, 3, 1));
+    SharedNetwork4Ptr network(new SharedNetwork4("test"));
+    network->add(subnet);
+    cfg.add(subnet);
+    EXPECT_FALSE(cfg.selectSubnet(selector));
+    network->addRelayAddress(selector.giaddr_);
+
+    std::vector<std::thread> readers;
+    for (int i = 0; i < 8; ++i) {
+        readers.emplace_back([&]() {
+            for (int j = 0; j < 100; ++j) {
+                EXPECT_EQ(subnet, cfg.selectSubnet(selector));
+            }
+        });
+    }
+    for (auto& reader : readers) {
+        reader.join();
+    }
+    network->setRelayInfo(Network::RelayInfo());
     EXPECT_FALSE(cfg.selectSubnet(selector));
 }
 

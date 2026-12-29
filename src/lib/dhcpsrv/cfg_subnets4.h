@@ -16,6 +16,7 @@
 #include <dhcpsrv/subnet_selector.h>
 #include <util/patricia_tree.h>
 #include <boost/shared_ptr.hpp>
+#include <atomic>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -376,7 +377,7 @@ private:
 
     /// @brief Candidates in collection order, keyed by effective relay.
     struct RelayIndex {
-        uint64_t revision_;
+        std::atomic<bool> valid_{true};
         std::map<asiolink::IOAddress, std::vector<Subnet4Ptr>> candidates_;
     };
 

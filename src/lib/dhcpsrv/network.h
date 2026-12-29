@@ -32,6 +32,8 @@
 #include <atomic>
 #include <cstdint>
 #include <functional>
+#include <memory>
+#include <vector>
 #include <string>
 
 /// @brief Template to ignore unused arguments.
@@ -226,12 +228,11 @@ public:
           adaptive_lease_time_threshold_() {
     }
 
-    /// @brief Revision of relay addresses and shared network associations.
-    /// A network may belong to multiple configurations. Mutating it must
-    /// invalidate all cached relay lookups, even after insertion.
-    static uint64_t getRelayRevision() {
-        return (relay_revision_.load());
-    }
+    /// @brief Invalidate this flag when effective relay settings change.
+    ///
+    /// The same subnet can belong to more than one configuration. Keep
+    /// weak references so that observers do not extend snapshot lifetimes.
+    void watchRelayChanges(const std::shared_ptr<std::atomic<bool>>& valid);
 
     /// @brief Virtual destructor.
     ///
@@ -303,7 +304,7 @@ public:
     /// @param relay structure that contains relay information
     void setRelayInfo(const RelayInfo& relay) {
         relay_ = relay;
-        ++relay_revision_;
+        invalidateRelayIndexes();
     }
 
     /// @brief Returns const reference to relay information
@@ -1239,8 +1240,11 @@ protected:
     /// See @ref RelayInfo for detailed description.
     RelayInfo relay_;
 
-    /// @brief Revision shared by all relay address consumers.
-    static std::atomic<uint64_t> relay_revision_;
+    /// @brief Notify only indexes that use this network.
+    void invalidateRelayIndexes();
+
+    /// @brief Validity flags for snapshots using this network.
+    std::vector<std::weak_ptr<std::atomic<bool>>> relay_observers_;
 
     /// @brief List of client classes allowed to use this network.
     ///

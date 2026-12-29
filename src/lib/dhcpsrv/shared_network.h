@@ -64,7 +64,7 @@ public:
     /// @brief Subnets keep weak references to their parent.
     ~SharedNetwork4() override {
         if (hasRelays()) {
-            ++relay_revision_;
+            invalidateRelayIndexes();
         }
     }
 

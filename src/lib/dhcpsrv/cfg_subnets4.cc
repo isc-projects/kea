@@ -402,23 +402,30 @@ CfgSubnets4::selectSubnet4o6(const SubnetSelector& selector) const {
 
 std::shared_ptr<const CfgSubnets4::RelayIndex>
 CfgSubnets4::getRelayIndex() const {
-    // Configuration writes exclude packet processing. Concurrent readers
-    // may race to rebuild after a change, so publish a complete snapshot.
+    // Keep the snapshot alive until the caller finishes evaluating classes.
+    auto snapshot = std::atomic_load(&relay_index_);
+    if (snapshot && snapshot->valid_) {
+        return (snapshot);
+    }
+
+    // Only one packet should pay for rebuilding a stale index.
     std::lock_guard<std::mutex> lock(relay_mutex_);
-    const auto revision = Network::getRelayRevision();
-    if (relay_index_ && relay_index_->revision_ == revision) {
-        return (relay_index_);
+    snapshot = std::atomic_load(&relay_index_);
+    if (snapshot && snapshot->valid_) {
+        return (snapshot);
     }
 
     auto index = std::make_shared<RelayIndex>();
-    index->revision_ = revision;
+    std::shared_ptr<std::atomic<bool>> valid(index, &index->valid_);
     for (auto const& subnet : subnets_) {
+        subnet->watchRelayChanges(valid);
         SharedNetwork4Ptr network;
         if (!subnet->hasRelays()) {
             subnet->getSharedNetwork(network);
             if (!network) {
                 continue;
             }
+            network->watchRelayChanges(valid);
         }
         const auto& addresses = network ? network->getRelayAddresses() :
                                           subnet->getRelayAddresses();
@@ -426,8 +433,9 @@ CfgSubnets4::getRelayIndex() const {
             index->candidates_[address].push_back(subnet);
         }
     }
-    relay_index_ = index;
-    return (relay_index_);
+    snapshot = index;
+    std::atomic_store(&relay_index_, snapshot);
+    return (snapshot);
 }
 
 ConstSubnet4Ptr
