@@ -15,6 +15,7 @@
 #include <dhcpsrv/testutils/alloc_engine_utils.h>
 #include <dhcpsrv/testutils/test_utils.h>
 #include <eval/eval_context.h>
+#include <hooks/hooks_manager.h>
 #include <stats/stats_mgr.h>
 #include <testutils/gtest_utils.h>
 #include <testutils/multi_threading_utils.h>
@@ -3011,6 +3012,28 @@ TEST_F(AllocEngine6Test, largePdPool) {
     Lease6Collection leases = allocateTest(engine, pool, IOAddress("::"),
                                            false, true);
     ASSERT_EQ(1U, leases.size());
+}
+
+// This test checks that the allocation engine can safely try to allocate addresses
+// even if the hint can not be used.
+TEST_F(AllocEngine6Test, poolPreferExistingNoHint) {
+    isc::test::MultiThreadingTest mt(true);
+    AllocEngine engine(0);
+
+    // Create callout which sets NEXT_STEP_SKIP flag.
+    auto callback = [](CalloutHandle& callout_handle) -> int {
+        callout_handle.setStatus(CalloutHandle::NEXT_STEP_SKIP);
+
+        return (0);
+    };
+
+    // Register the callout for the "lease6_select" hook point.
+    HooksManager::preCalloutsLibraryHandle().registerCallout("lease6_select", callback);
+
+    // We should have got no lease.
+    Lease6Collection leases = allocateTest(engine, pd_pool_, IOAddress("2001:db8:1:2::"),
+                                           false, true, 96, true);
+    ASSERT_EQ(0U, leases.size());
 }
 
 // This test checks that the allocation engine can pick a pool which has smaller

@@ -363,6 +363,8 @@ public:
     /// @param in_pool specifies whether the lease is expected to be in pool
     /// @param hint_prefix_length The hint prefix length that the client
     /// provided.
+    /// @param create_callout_handle Flag which indicates that the allocation
+    /// context CalloutHandle should be initialized.
     ///
     /// @return allocated lease(s) (may be empty)
     Lease6Collection allocateTest(AllocEngine& engine,
@@ -370,7 +372,8 @@ public:
                                   const asiolink::IOAddress& hint,
                                   bool fake,
                                   bool in_pool = true,
-                                  uint8_t hint_prefix_length = 128);
+                                  uint8_t hint_prefix_length = 128,
+                                  bool create_callout_handle = false);
 
     /// @brief Checks if the allocation can be renewed.
     ///
