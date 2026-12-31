@@ -1,4 +1,4 @@
-// Copyright (C) 2014-2025 Internet Systems Consortium, Inc. ("ISC")
+// Copyright (C) 2014-2026 Internet Systems Consortium, Inc. ("ISC")
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -16,8 +16,13 @@
 #include <dhcpsrv/subnet_selector.h>
 #include <util/patricia_tree.h>
 #include <boost/shared_ptr.hpp>
+#include <atomic>
 #include <map>
+#include <memory>
+#include <mutex>
 #include <string>
+#include <unordered_map>
+#include <vector>
 
 namespace isc {
 namespace dhcp {
@@ -223,13 +228,10 @@ public:
     ///
     /// If the address matches with a subnet, the subnet is returned.
     ///
-    /// @todo This method requires performance improvement! It currently
-    /// iterates over all existing subnets (possibly a couple of times)
-    /// to find the one which fulfills the search criteria. The subnet storage
-    /// is implemented as a simple STL vector which precludes fast searches
-    /// using specific keys. Hence, full scan is required. To improve the
-    /// search performance a different container type is required, e.g.
-    /// multi-index container, or something of a similar functionality.
+    /// Relay candidates are indexed by address in subnet collection order.
+    /// Subnet-specific addresses override shared network addresses. Client
+    /// classes are evaluated on each lookup, not cached with the address.
+    /// If no candidate qualifies, prefix selection uses the Patricia tree.
     ///
     /// @param selector Const reference to the selector structure which holds
     /// various information extracted from the client's packet which are used
@@ -345,7 +347,7 @@ public:
     /// configuration and also subnet-ids may change.
     void removeStatistics();
 
-    /// @brief Calls @c initAllocatorsAfterConfigure for each subnet.
+    /// @brief Initializes subnet allocators and prepares the relay index.
     void initAllocatorsAfterConfigure();
 
     /// @brief Clears all subnets from the configuration.
@@ -373,6 +375,19 @@ private:
     ///
     /// @param subnet Pointer to the subnet to be removed.
     void delFromTree(const ConstSubnet4Ptr& subnet);
+
+    /// @brief Candidates ordered by subnet ID, hashed by effective relay.
+    struct RelayIndex {
+        std::atomic<bool> valid_{true};
+        std::unordered_map<asiolink::IOAddress, Subnet4Map,
+                           asiolink::IOAddress::Hash> candidates_;
+    };
+
+    /// @brief Take a snapshot, rebuilding once if relay settings changed.
+    std::shared_ptr<const RelayIndex> getRelayIndex() const;
+
+    mutable std::shared_ptr<const RelayIndex> relay_index_;
+    mutable std::mutex relay_mutex_;
 
     /// @brief A container for IPv4 subnets.
     Subnet4Collection subnets_;

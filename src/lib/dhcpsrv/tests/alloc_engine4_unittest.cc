@@ -1610,6 +1610,43 @@ TEST_F(SharedNetworkAlloc4Test, requestSharedNetwork) {
     EXPECT_EQ("192.0.2.17", lease2->addr_.toText());
 }
 
+// A relay lookup selects the starting subnet, not necessarily the subnet
+// from which the allocation engine eventually allocates a lease.
+TEST_F(SharedNetworkAlloc4Test, relaySelectedSubnetWithExhaustedPool) {
+    const IOAddress relay("203.0.113.5");
+    network_->addRelayAddress(relay);
+
+    // Insert subnets in reverse ID order. Both inherit the same relay.
+    CfgSubnets4 cfg;
+    cfg.add(subnet2_);
+    cfg.add(subnet1_);
+    SubnetSelector selector;
+    selector.giaddr_ = relay;
+    ConstSubnet4Ptr selected = cfg.selectSubnet(selector);
+    ASSERT_EQ(subnet1_, selected);
+
+    // Exhaust the only address in the selected subnet.
+    ASSERT_TRUE(insertLease("192.0.2.17", subnet1_->getID()));
+
+    // The selected starting subnet must not change when its pool is full.
+    selected = cfg.selectSubnet(selector);
+    ASSERT_EQ(subnet1_, selected);
+
+    // Allocate a real lease from the other subnet in the shared network.
+    AllocEngine::ClientContext4
+        ctx(selected, ClientIdPtr(), hwaddr_, IOAddress::IPV4_ZERO_ADDRESS(),
+            false, false, "host.example.com.", false);
+    ctx.query_.reset(new Pkt4(DHCPREQUEST, 1234));
+    ctx.query_->setGiaddr(relay);
+    Lease4Ptr lease = engine_.allocateLease4(ctx);
+    ASSERT_TRUE(lease);
+    EXPECT_EQ(subnet2_->getID(), lease->subnet_id_);
+    EXPECT_TRUE(subnet2_->inPool(Lease::TYPE_V4, lease->addr_));
+    Lease4Ptr stored = LeaseMgrFactory::instance().getLease4(lease->addr_);
+    ASSERT_TRUE(stored);
+    EXPECT_EQ(subnet2_->getID(), stored->subnet_id_);
+}
+
 // This test verifies that the server can assign an address from a
 // different subnet than orginally selected, when the address pool in
 // the first subnet is exhausted.

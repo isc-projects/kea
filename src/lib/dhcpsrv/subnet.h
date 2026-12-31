@@ -250,6 +250,7 @@ public:
     /// with the subnet.
     void setSharedNetwork(const NetworkPtr& shared_network) {
         parent_network_ = shared_network;
+        invalidateRelayIndexes();
     }
 
     /// @brief Returns shared network name.

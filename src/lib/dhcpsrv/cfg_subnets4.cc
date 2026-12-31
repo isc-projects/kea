@@ -60,6 +60,7 @@ CfgSubnets4::add(const Subnet4Ptr& subnet) {
                   << subnet->toText() << "' already exists");
     }
 
+    relay_index_.reset();
     addToTree(subnet);
 
     LOG_DEBUG(dhcpsrv_logger, DHCPSRV_DBG_TRACE, DHCPSRV_CFGMGR_ADD_SUBNET4)
@@ -123,6 +124,7 @@ CfgSubnets4::replace(const Subnet4Ptr& subnet) {
     LOG_DEBUG(dhcpsrv_logger, DHCPSRV_DBG_TRACE, DHCPSRV_CFGMGR_UPDATE_SUBNET4)
         .arg(subnet_id).arg(ret);
     if (ret) {
+        relay_index_.reset();
         replaceInTree(old, subnet);
         return (old);
     } else {
@@ -164,6 +166,7 @@ CfgSubnets4::del(const SubnetID& subnet_id) {
 
     Subnet4Ptr subnet = *subnet_it;
 
+    relay_index_.reset();
     index.erase(subnet_it);
     delFromTree(subnet);
 
@@ -174,6 +177,7 @@ CfgSubnets4::del(const SubnetID& subnet_id) {
 void
 CfgSubnets4::merge(CfgOptionDefPtr cfg_def, CfgSharedNetworks4Ptr networks,
                    CfgSubnets4& other) {
+    relay_index_.reset();
     auto& index_id = subnets_.get<SubnetSubnetIdIndexTag>();
     auto& index_prefix = subnets_.get<SubnetPrefixIndexTag>();
 
@@ -396,6 +400,44 @@ CfgSubnets4::selectSubnet4o6(const SubnetSelector& selector) const {
     return (ConstSubnet4Ptr());
 }
 
+std::shared_ptr<const CfgSubnets4::RelayIndex>
+CfgSubnets4::getRelayIndex() const {
+    // Keep the snapshot alive until the caller finishes evaluating classes.
+    auto snapshot = std::atomic_load(&relay_index_);
+    if (snapshot && snapshot->valid_) {
+        return (snapshot);
+    }
+
+    // Only one packet should pay for rebuilding a stale index.
+    std::lock_guard<std::mutex> lock(relay_mutex_);
+    snapshot = std::atomic_load(&relay_index_);
+    if (snapshot && snapshot->valid_) {
+        return (snapshot);
+    }
+
+    auto index = std::make_shared<RelayIndex>();
+    std::shared_ptr<std::atomic<bool>> valid(index, &index->valid_);
+    for (auto const& subnet : subnets_) {
+        subnet->watchRelayChanges(valid);
+        SharedNetwork4Ptr network;
+        if (!subnet->hasRelays()) {
+            subnet->getSharedNetwork(network);
+            if (!network) {
+                continue;
+            }
+            network->watchRelayChanges(valid);
+        }
+        const auto& addresses = network ? network->getRelayAddresses() :
+                                          subnet->getRelayAddresses();
+        for (auto const& address : addresses) {
+            index->candidates_[address].emplace(subnet->getID(), subnet);
+        }
+    }
+    snapshot = index;
+    std::atomic_store(&relay_index_, snapshot);
+    return (snapshot);
+}
+
 ConstSubnet4Ptr
 CfgSubnets4::selectSubnet(const SubnetSelector& selector) const {
     // First use RAI link select sub-option or subnet select option
@@ -407,37 +449,21 @@ CfgSubnets4::selectSubnet(const SubnetSelector& selector) const {
                   DHCPSRV_SUBNET4_SELECT_NO_RAI_OPTIONS);
     }
 
-    // If relayed message has been received, try to match the giaddr with the
-    // relay address specified for a subnet and/or shared network. It is also
-    // possible that the relay address will not match with any of the relay
-    // addresses across all subnets, but we need to verify that for all subnets
-    // before we can try to use the giaddr to match with the subnet prefix.
+    // Prefer explicit relay matches before falling back to prefix lookup.
     if (!selector.giaddr_.isV4Zero()) {
-        for (auto const& subnet : subnets_) {
-
-            // If relay information is specified for this subnet, it must match.
-            // Otherwise, we ignore this subnet.
-            if (subnet->hasRelays()) {
-                if (!subnet->hasRelayAddress(selector.giaddr_)) {
-                    continue;
+        auto index = getRelayIndex();
+        auto match = index->candidates_.find(selector.giaddr_);
+        if (match != index->candidates_.end()) {
+            for (auto const& candidate : match->second) {
+                const auto& subnet = candidate.second;
+                // If a subnet meets the client class criteria return it.
+                if (subnet->clientSupported(selector.client_classes_)) {
+                    LOG_DEBUG(dhcpsrv_logger, DHCPSRV_DBG_TRACE,
+                              DHCPSRV_CFGMGR_SUBNET4_RELAY)
+                        .arg(subnet->toText())
+                        .arg(selector.giaddr_.toText());
+                    return (subnet);
                 }
-            } else {
-                // Relay information is not specified on the subnet level,
-                // so let's try matching on the shared network level.
-                SharedNetwork4Ptr network;
-                subnet->getSharedNetwork(network);
-                if (!network || !(network->hasRelayAddress(selector.giaddr_))) {
-                    continue;
-                }
-            }
-
-            // If a subnet meets the client class criteria return it.
-            if (subnet->clientSupported(selector.client_classes_)) {
-                LOG_DEBUG(dhcpsrv_logger, DHCPSRV_DBG_TRACE,
-                          DHCPSRV_CFGMGR_SUBNET4_RELAY)
-                    .arg(subnet->toText())
-                    .arg(selector.giaddr_.toText());
-                return (subnet);
             }
         }
         LOG_DEBUG(dhcpsrv_logger, DHCPSRV_DBG_TRACE,
@@ -730,10 +756,13 @@ CfgSubnets4::initAllocatorsAfterConfigure() {
     for (auto const& subnet : subnets_) {
         subnet->initAllocatorsAfterConfigure();
     }
+    // Avoid charging the initial index build to the first relayed packet.
+    getRelayIndex();
 }
 
 void
 CfgSubnets4::clear() {
+    relay_index_.reset();
     subnets_.clear();
 }
 

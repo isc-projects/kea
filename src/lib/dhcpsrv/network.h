@@ -29,8 +29,11 @@
 #include <boost/shared_ptr.hpp>
 #include <boost/weak_ptr.hpp>
 
+#include <atomic>
 #include <cstdint>
 #include <functional>
+#include <memory>
+#include <vector>
 #include <string>
 
 /// @brief Template to ignore unused arguments.
@@ -225,6 +228,12 @@ public:
           adaptive_lease_time_threshold_() {
     }
 
+    /// @brief Invalidate this flag when effective relay settings change.
+    ///
+    /// The same subnet can belong to more than one configuration. Keep
+    /// weak references so that observers do not extend snapshot lifetimes.
+    void watchRelayChanges(const std::shared_ptr<std::atomic<bool>>& valid);
+
     /// @brief Virtual destructor.
     ///
     /// Does nothing at the moment.
@@ -295,6 +304,7 @@ public:
     /// @param relay structure that contains relay information
     void setRelayInfo(const RelayInfo& relay) {
         relay_ = relay;
+        invalidateRelayIndexes();
     }
 
     /// @brief Returns const reference to relay information
@@ -1229,6 +1239,12 @@ protected:
     ///
     /// See @ref RelayInfo for detailed description.
     RelayInfo relay_;
+
+    /// @brief Notify only indexes that use this network.
+    void invalidateRelayIndexes();
+
+    /// @brief Validity flags for snapshots using this network.
+    std::vector<std::weak_ptr<std::atomic<bool>>> relay_observers_;
 
     /// @brief List of client classes allowed to use this network.
     ///
